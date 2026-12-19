@@ -1,0 +1,1284 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>音乐解密工作台 · 拖拽即解锁</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235ce8cf'/%3E%3Cpath d='M13 22V9l11-2v12' fill='none' stroke='%2306201d' stroke-width='2.3' stroke-linejoin='round'/%3E%3Cellipse cx='10.3' cy='22' rx='3' ry='2.4' fill='%2306201d'/%3E%3Cellipse cx='21.3' cy='19' rx='3' ry='2.4' fill='%2306201d'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#06101a;--bg2:#091725;--panel:#0d1d2c;--panel2:#112638;
+  --line:rgba(152,211,218,.16);--line2:rgba(152,211,218,.28);
+  --ink:#eef7f5;--muted:#94adb4;--dim:#627e8a;
+  --mint:#5ce8cf;--mint2:#a6faeb;--amber:#ffb85c;--pink:#ff7da3;--red:#ff7386;--blue:#7ab8ff;
+  --mono:"Cascadia Code","SFMono-Regular",Consolas,monospace;
+  --sans:"Bahnschrift","Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:
+  radial-gradient(900px 580px at 78% -5%,rgba(45,196,190,.15),transparent 68%),
+  radial-gradient(700px 500px at 5% 45%,rgba(255,184,92,.06),transparent 68%),var(--bg);
+  color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.3;
+  background-image:linear-gradient(rgba(116,184,193,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(116,184,193,.1) 1px,transparent 1px);
+  background-size:54px 54px;mask-image:radial-gradient(ellipse 80% 70% at 50% 20%,#000 15%,transparent 82%)}
+button{font-family:inherit}
+::selection{background:rgba(92,232,207,.28)}
+.wrap{width:min(1020px,calc(100% - 40px));margin:0 auto;position:relative;z-index:1}
+/* topbar */
+.topbar{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:15px;letter-spacing:.04em;white-space:nowrap}
+.mark{width:33px;height:33px;border-radius:10px;display:grid;place-items:center;border:1px solid rgba(92,232,207,.45);background:rgba(92,232,207,.09);color:var(--mint);box-shadow:inset 0 0 14px rgba(92,232,207,.08)}
+.mark svg{width:19px;height:19px}
+.brand small{display:block;font:500 9px var(--mono);letter-spacing:.15em;color:var(--mint);line-height:1.25}
+.secure-pill{display:inline-flex;align-items:center;gap:7px;font:500 11px var(--mono);color:#b5d2d4;border:1px solid var(--line);border-radius:999px;padding:6px 11px;background:rgba(10,25,39,.55);white-space:nowrap}
+.secure-pill i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 9px var(--mint)}
+/* hero */
+main{padding:34px 0 55px}
+.hero-head{text-align:center;max-width:920px;margin:0 auto 31px}
+.kicker{display:inline-flex;align-items:center;gap:9px;color:var(--mint);font:600 11px var(--mono);letter-spacing:.16em;margin-bottom:15px}
+.kicker::before,.kicker::after{content:"";width:24px;height:1px;background:linear-gradient(90deg,transparent,var(--mint))}
+.kicker::after{transform:scaleX(-1)}
+h1{margin:0 0 14px;font-size:clamp(36px,5vw,62px);line-height:1.14;letter-spacing:-.035em;font-weight:750;text-wrap:balance}
+.grad{background:linear-gradient(100deg,var(--mint) 0%,#bdf9e9 48%,var(--amber) 118%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0 auto;max-width:570px;color:#abc2c8;font-size:16px;line-height:1.85}
+.sub strong{color:#e8f4f2;font-weight:600}
+.options{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;margin-top:20px;font-size:12px;color:var(--muted)}
+.check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.check input{position:absolute;opacity:0;pointer-events:none}
+.box{width:17px;height:17px;border-radius:5px;border:1px solid rgba(144,200,207,.34);background:rgba(8,22,35,.75);display:grid;place-items:center;transition:.18s}
+.box svg{width:11px;height:11px;opacity:0;transform:scale(.5);transition:.18s}
+.check input:checked+.box{background:var(--mint);border-color:var(--mint)}
+.check input:checked+.box svg{opacity:1;transform:none}
+.check input:focus-visible+.box{outline:2px solid var(--mint);outline-offset:3px}
+.fmt-mini{display:inline-flex;gap:6px;align-items:center;color:var(--dim);font:500 10px var(--mono)}
+.fmt-mini b{font-weight:600;padding:2px 6px;border:1px solid var(--line);border-radius:5px;color:#b1ccd1;letter-spacing:.04em}
+[hidden]{display:none!important}
+/* save destination */
+.save-bar{display:flex;align-items:center;gap:10px;max-width:890px;margin:19px auto 0;padding:7px 9px;text-align:left;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,rgba(16,36,53,.82),rgba(8,22,35,.72));box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.save-lead{display:inline-flex;align-items:center;gap:6px;padding:0 5px 0 3px;font-size:11.5px;font-weight:600;color:#abc2c8;white-space:nowrap}
+.save-lead svg{width:14px;height:14px;color:var(--mint)}
+.save-modes{display:flex;gap:2px;padding:3px;border-radius:11px;background:rgba(4,15,25,.58);border:1px solid rgba(142,197,204,.08)}
+.save-opt{position:relative;display:block;cursor:pointer;user-select:none}
+.save-opt input{position:absolute;opacity:0;pointer-events:none}
+.save-opt span{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:8px;border:1px solid transparent;color:#8faab2;font-size:11.5px;white-space:nowrap;transition:.18s}
+.save-opt span::before{content:"";width:6px;height:6px;border-radius:50%;border:1px solid #59727d;transition:.18s}
+.save-opt:hover span{color:#d1e5e7;background:rgba(144,202,208,.045)}
+.save-opt input:checked+span{color:#dff9f4;background:rgba(92,232,207,.105);border-color:rgba(92,232,207,.27);box-shadow:inset 0 1px rgba(255,255,255,.035)}
+.save-opt input:checked+span::before{background:var(--mint);border-color:var(--mint);box-shadow:0 0 7px rgba(92,232,207,.6)}
+.save-opt input:focus-visible+span{outline:2px solid var(--mint);outline-offset:2px}
+.save-target{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;padding-right:2px}
+.dir-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:31px;padding:0 10px;border-radius:8px;border:1px solid rgba(92,232,207,.34);background:rgba(92,232,207,.075);color:#bdf4e9;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:.18s}
+.dir-btn:hover{background:rgba(92,232,207,.15);border-color:rgba(92,232,207,.55)}
+.dir-btn svg{width:12px;height:12px}
+.dir-status{font-size:10.5px;color:var(--dim);max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir-status.ok{color:var(--mint)}
+.dir-status[data-mode="source"]:not(.ok){color:#c8b18d}
+.save-note{margin:8px auto 0;max-width:820px;font-size:10.5px;line-height:1.7;color:#6f8d98;text-align:center}
+/* drop zone */
+.drop{position:relative;border:1.5px dashed rgba(137,202,208,.34);border-radius:28px;min-height:360px;padding:38px 28px 33px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;overflow:hidden;isolation:isolate;
+  background:linear-gradient(155deg,rgba(16,39,56,.82),rgba(8,23,37,.88));transition:border-color .25s,transform .25s,box-shadow .25s,background .25s;outline:none}
+.drop::before{content:"";position:absolute;inset:-1px;z-index:-1;background:radial-gradient(420px 220px at 50% 28%,rgba(92,232,207,.13),transparent 72%);opacity:.7;transition:.3s}
+.drop::after{content:"";position:absolute;left:50%;top:50%;width:460px;height:460px;border-radius:50%;border:1px solid rgba(92,232,207,.1);transform:translate(-50%,-50%);z-index:-1;box-shadow:0 0 0 34px rgba(92,232,207,.025),0 0 0 76px rgba(92,232,207,.018);pointer-events:none}
+.drop:hover,.drop:focus-visible{border-color:rgba(92,232,207,.68);box-shadow:0 22px 60px rgba(0,0,0,.28),0 0 0 4px rgba(92,232,207,.045)}
+.drop:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+.drop.dragging{border-color:var(--mint);border-style:solid;transform:translateY(-3px) scale(1.008);background:linear-gradient(155deg,rgba(15,53,63,.94),rgba(8,28,41,.96));box-shadow:0 25px 80px rgba(0,0,0,.36),0 0 0 6px rgba(92,232,207,.08),inset 0 0 65px rgba(92,232,207,.065)}
+.drop.dragging::before{opacity:1;background:radial-gradient(460px 260px at 50% 35%,rgba(92,232,207,.24),transparent 72%)}
+.drop-icon{width:88px;height:88px;border-radius:27px;margin-bottom:22px;display:grid;place-items:center;position:relative;color:#07201e;background:linear-gradient(140deg,#a5faeb,#4fe0c5);box-shadow:0 16px 38px rgba(67,216,191,.24),inset 0 1px rgba(255,255,255,.5);transition:transform .25s}
+.drop:hover .drop-icon,.drop.dragging .drop-icon{transform:translateY(-4px) rotate(-2deg)}
+.drop-icon svg{width:43px;height:43px}
+.drop-icon .plus{position:absolute;right:-5px;bottom:-4px;width:29px;height:29px;border-radius:50%;background:#0b2636;color:var(--mint);display:grid;place-items:center;border:2px solid #103b47;font:600 19px var(--mono);line-height:1}
+.drop h2{margin:0 0 8px;font-size:clamp(22px,2.5vw,29px);letter-spacing:-.015em;font-weight:680}
+.drop h2 .normal{color:var(--ink)}.drop h2 .release{display:none;color:var(--mint)}
+.drop.dragging h2 .normal{display:none}.drop.dragging h2 .release{display:inline}
+.drop p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.8}
+.drop .or{display:inline-block;margin:18px 0 14px;padding:0 10px;color:var(--dim);font-size:12px;position:relative}
+.drop .or::before,.drop .or::after{content:"";position:absolute;top:50%;width:66px;height:1px;background:linear-gradient(90deg,transparent,var(--line2))}
+.drop .or::before{right:100%}.drop .or::after{left:100%;transform:scaleX(-1)}
+.pick{appearance:none;border:1px solid rgba(92,232,207,.48);background:rgba(92,232,207,.1);color:#d5faf2;font-weight:650;font-size:14px;min-height:44px;padding:0 22px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.2s}
+.pick:hover{background:rgba(92,232,207,.17);transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.pick svg{width:16px;height:16px}
+.pick-row{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.pick.alt{border-color:rgba(255,184,92,.42);background:rgba(255,184,92,.075);color:#ffe3ba}
+.pick.alt:hover{background:rgba(255,184,92,.14);border-color:rgba(255,184,92,.65);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.drop-help{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:15px;font-size:10.5px;color:#6f8d98}
+.drop-help svg{width:12px;height:12px;color:var(--amber);opacity:.85;flex:0 0 auto}
+.formats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:21px}
+.formats span{font:600 10px var(--mono);letter-spacing:.04em;color:#9ebbc0;border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:rgba(5,16,27,.35)}
+.formats span.hot{color:var(--amber);border-color:rgba(255,184,92,.25);background:rgba(255,184,92,.055)}
+.formats span.pink{color:var(--pink);border-color:rgba(255,125,163,.25);background:rgba(255,125,163,.055)}
+.formats span.mint{color:var(--mint);border-color:rgba(92,232,207,.24);background:rgba(92,232,207,.055)}
+.privacy{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-top:20px;color:var(--dim);font-size:11.5px}
+.privacy span{display:inline-flex;align-items:center;gap:6px}
+.privacy svg{width:13px;height:13px;color:var(--mint);opacity:.82}
+.drop-anywhere{position:fixed;inset:0;z-index:90;pointer-events:none;display:grid;place-items:center;opacity:0;background:rgba(4,14,23,.62);backdrop-filter:blur(3px);transition:.18s}
+body.global-drag .drop-anywhere{opacity:1}
+.drop-anywhere span{padding:16px 27px;border-radius:17px;background:#0c2a35;border:1px solid rgba(92,232,207,.5);color:var(--mint);font-weight:650;font-size:20px;box-shadow:0 20px 70px rgba(0,0,0,.4)}
+/* results */
+.results{display:none;margin-top:40px}
+.results.on{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.results-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.results-title{display:flex;align-items:center;gap:10px}
+.results-title h3{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em}
+.count{font:600 10px var(--mono);color:var(--mint);border:1px solid rgba(92,232,207,.25);background:rgba(92,232,207,.07);padding:3px 8px;border-radius:999px}
+.results-hint{color:var(--dim);font-size:11.5px}
+.batch-progress{font:600 10px var(--mono);color:var(--amber);border:1px solid rgba(255,184,92,.25);background:rgba(255,184,92,.065);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.scan-info{display:flex;align-items:flex-start;gap:8px;margin:-3px 0 14px;padding:10px 13px;border:1px solid rgba(92,232,207,.15);border-radius:11px;background:rgba(92,232,207,.04);font-size:11.5px;line-height:1.75;color:#9ebbc0}
+.scan-info svg{width:15px;height:15px;margin-top:2px;color:var(--mint);flex:0 0 auto}
+.scan-info.warn{border-color:rgba(255,184,92,.23);background:rgba(255,184,92,.05);color:#d4ba96}
+.scan-info.warn svg{color:var(--amber)}
+.job-folder{color:#d4ba96}
+.queue{display:flex;flex-direction:column;gap:13px}
+.job{position:relative;border:1px solid var(--line);border-radius:18px;background:linear-gradient(150deg,rgba(16,36,53,.88),rgba(8,22,35,.9));overflow:hidden;transition:border-color .25s,box-shadow .25s}
+.job.active{border-color:rgba(92,232,207,.31);box-shadow:0 15px 40px rgba(0,0,0,.2)}
+.job.done{border-color:rgba(92,232,207,.2)}
+.job.error{border-color:rgba(255,115,134,.32)}
+.job-bar{position:absolute;left:0;top:0;height:2px;width:0;background:linear-gradient(90deg,var(--mint),#a2faeb,var(--amber));transition:width .18s linear;box-shadow:0 0 10px rgba(92,232,207,.4)}
+.job.done .job-bar{width:100%;background:linear-gradient(90deg,var(--mint),#8af2df);opacity:.65}
+.job.error .job-bar{width:100%;background:var(--red);opacity:.7}
+.job-inner{padding:19px 20px 18px;display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:14px;align-items:start}
+.job-icon{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;background:rgba(255,184,92,.09);border:1px solid rgba(255,184,92,.23);color:var(--amber);font:700 9px var(--mono);letter-spacing:.02em}
+.job.ncm .job-icon{background:rgba(92,232,207,.085);border-color:rgba(92,232,207,.22);color:var(--mint)}
+.job.vpr .job-icon{background:rgba(255,125,163,.09);border-color:rgba(255,125,163,.25);color:var(--pink)}
+.job-icon svg{width:24px;height:24px}
+.job-main{min-width:0}
+.job-name{font-size:14.5px;font-weight:620;color:#e9f4f3;overflow-wrap:anywhere;margin:0 0 3px;line-height:1.55}
+.job-sub{display:flex;flex-wrap:wrap;gap:5px 11px;align-items:center;color:var(--dim);font:500 10.5px var(--mono)}
+.job-sub .dot{width:3px;height:3px;border-radius:50%;background:#4e6b78}
+.job-status{display:flex;align-items:center;gap:7px;margin-top:13px;font-size:12px;color:var(--muted);min-height:19px}
+.job.active .job-status{color:#bfd6d8}
+.spinner{width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(92,232,207,.2);border-top-color:var(--mint);animation:spin .8s linear infinite;display:none;flex:0 0 auto}
+.job.active .spinner{display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.job.done .job-status{color:var(--mint)}
+.job.error .job-status{color:#ff9ba6}
+.status-ico{width:15px;height:15px;flex:0 0 auto;display:none}
+.job.done .status-ico.ok,.job.error .status-ico.bad{display:block}
+.job-meta{display:none;flex-wrap:wrap;gap:7px;margin-top:12px}
+.job.done .job-meta{display:flex}
+.meta-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:4px 8px;border-radius:7px;background:rgba(5,17,29,.52);border:1px solid rgba(150,207,213,.11);font-size:11px;color:#9db8bf}
+.meta-chip b{font-weight:600;color:#e0efef;overflow-wrap:anywhere}
+.meta-chip.tag b{color:#d6f7f0}
+.job-result{font-size:11.5px;color:var(--muted);margin-top:11px;display:none;align-items:center;gap:7px;flex-wrap:wrap}
+.job.done .job-result{display:flex}
+.job-result code{font:500 10.5px var(--mono);color:#a9d2d2;background:rgba(5,17,29,.52);border:1px solid rgba(150,207,213,.1);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
+.job-actions{display:flex;gap:8px;align-items:center;padding-top:3px}
+.download{display:none;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:10px;background:linear-gradient(135deg,#7df4df,#48dac0);color:#061a18;font-weight:680;font-size:12.5px;border:0;cursor:pointer;box-shadow:0 8px 22px rgba(72,218,192,.17);transition:.2s;white-space:nowrap;text-decoration:none}
+.job.done .download{display:inline-flex}
+.download:hover{transform:translateY(-1px);box-shadow:0 11px 28px rgba(72,218,192,.26)}
+.download svg{width:14px;height:14px}
+.remove{width:32px;height:32px;border-radius:9px;display:none;place-items:center;border:1px solid transparent;background:transparent;color:var(--dim);cursor:pointer;transition:.18s}
+.job.done .remove,.job.error .remove{display:grid}
+.remove:hover{color:#e9f4f3;border-color:var(--line);background:rgba(147,200,207,.06)}
+.remove svg{width:14px;height:14px}
+.job.error .download{display:none}
+/* footnote / tech */
+.tech{margin-top:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.tech article{border:1px solid var(--line);border-radius:14px;padding:15px 16px;background:rgba(9,24,38,.53)}
+.tech h4{margin:0 0 5px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:650;color:#d6e8e8}
+.tech h4 i{width:5px;height:5px;border-radius:50%;background:var(--c,var(--mint));box-shadow:0 0 7px var(--c,var(--mint))}
+.tech p{margin:0;font-size:11px;color:var(--dim);line-height:1.78}
+.tech code{font:500 10px var(--mono);color:#9fc3c7}
+.ncm-c{--c:var(--mint)}.kgm-c{--c:var(--amber)}.vpr-c{--c:var(--pink)}
+footer{padding:10px 0 30px;text-align:center;color:#4f6875;font-size:10.5px}
+footer code{font:500 9.5px var(--mono);color:#6e8d99}
+@media(max-width:720px){
+  .wrap{width:min(100% - 26px,1020px)}
+  .topbar{height:64px}.secure-pill{font-size:9.5px;padding:5px 8px}
+  main{padding-top:22px}.sub{font-size:14.5px}.options{gap:11px}.hero-head{margin-bottom:24px}
+  .save-bar{flex-wrap:wrap;gap:7px;padding:8px;border-radius:15px;margin-top:17px}
+  .save-lead{display:none}.save-modes{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .save-opt span{width:100%;justify-content:center;padding:0 4px;font-size:11px;gap:4px}
+  .save-target{width:100%;justify-content:center;margin-left:0;min-height:34px;padding:1px 0 0}
+  .dir-status{max-width:210px;font-size:11px}
+  .drop{min-height:335px;padding:31px 17px 27px;border-radius:23px}.drop-icon{width:76px;height:76px;border-radius:23px}.drop-icon svg{width:37px;height:37px}
+  .drop p{font-size:12.5px}.formats{max-width:310px}
+  .pick-row{gap:8px}.pick-row .pick{font-size:12.5px;min-height:42px;padding:0 15px;gap:6px}
+  .drop-help{font-size:10px;text-align:center;line-height:1.6}.batch-progress{font-size:9px;padding:2px 6px}
+  .scan-info{font-size:11px;padding:9px 10px}
+  .job-inner{grid-template-columns:41px minmax(0,1fr);padding:16px 15px;gap:11px}.job-icon{width:40px;height:40px;border-radius:11px}
+  .job-actions{grid-column:2;padding-top:1px}.download{min-height:36px}
+  .tech{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M9 17.5V6.2l9-1.7v11.2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><ellipse cx="6.8" cy="17.5" rx="2.5" ry="2" stroke="currentColor" stroke-width="1.6"/><ellipse cx="15.8" cy="15.7" rx="2.5" ry="2" stroke="currentColor" stroke-width="1.6"/></svg></span>
+      <span>UNLOCK / STUDIO<small>LOCAL AUDIO DECRYPTOR</small></span>
+    </div>
+    <span class="secure-pill"><i></i>纯前端 · 全程离线解密</span>
+  </div>
+  <main>
+    <header class="hero-head">
+      <div class="kicker">拖拽即解锁</div>
+      <h1>音乐拖进来，<span class="grad">加密就解开。</span></h1>
+      <p class="sub">把网易云 <strong>NCM</strong> 或酷狗 <strong>KGM / KGMA / VPR</strong> 文件拖到下面，直接在浏览器里还原为可播放的 FLAC 或 MP3。<strong>文件不会上传。</strong></p>
+      <div class="options">
+        <label class="check" id="autoWrap"><input type="checkbox" id="autoDownload" checked><span class="box"><svg viewBox="0 0 12 12" fill="none"><path d="m2.2 6.2 2.4 2.4 5.2-5.3" stroke="#06201d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="autoLabel">解密完成后自动下载</span></label>
+        <span class="fmt-mini"><b>KGM</b><b>KGMA</b><b>VPR</b><b>NCM</b></span>
+      </div>
+      <div class="save-bar" aria-label="输出位置">
+        <div class="save-lead"><svg viewBox="0 0 18 18" fill="none"><path d="M2 5.3h5l1.6 2h7.4v6.6a1.1 1.1 0 0 1-1.1 1.1H3.1A1.1 1.1 0 0 1 2 13.9V5.3Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M2 7.3V4.7A1 1 0 0 1 3 3.7h3.3l1.5 2" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>输出到</div>
+        <div class="save-modes" role="radiogroup" aria-label="保存位置选项">
+          <label class="save-opt"><input type="radio" name="saveMode" value="download" checked><span>浏览器下载</span></label>
+          <label class="save-opt"><input type="radio" name="saveMode" value="folder"><span>自选文件夹</span></label>
+          <label class="save-opt"><input type="radio" name="saveMode" value="source"><span>原文件所在文件夹</span></label>
+        </div>
+        <div class="save-target">
+          <button class="dir-btn" id="dirButton" type="button" hidden><svg viewBox="0 0 14 14" fill="none"><path d="M1.5 4h4l1.2 1.6h5.8v5.2a.9.9 0 0 1-.9.9H2.4a.9.9 0 0 1-.9-.9V4Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M1.5 5.5V3.8a.8.8 0 0 1 .8-.8h2.4l1.2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="dirButtonText">选择文件夹</span></button>
+          <span class="dir-status" id="dirStatus" data-mode="download">浏览器默认下载位置</span>
+        </div>
+      </div>
+      <div class="save-note" id="saveNote" hidden></div>
+    </header>
+
+    <section class="drop" id="drop" tabindex="0" role="button" aria-label="选择或拖入加密音频文件">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><path d="M19 33V13.8l17-3.2v18.6" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><ellipse cx="14.9" cy="33" rx="4.6" ry="3.7" fill="currentColor"/><ellipse cx="31.9" cy="29.2" rx="4.6" ry="3.7" fill="currentColor"/></svg>
+        <span class="plus">+</span>
+      </div>
+      <h2><span class="normal">拖入音频或整个文件夹</span><span class="release">松开鼠标，开始批量解密</span></h2>
+      <p>支持多文件与整文件夹递归扫描 · 保留完整元数据与封面</p>
+      <span class="or">或者</span>
+      <div class="pick-row">
+        <button class="pick" id="pick" type="button">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M3.5 6.5h4l1.6 2h7.4v6.8a1.2 1.2 0 0 1-1.2 1.2H4.7a1.2 1.2 0 0 1-1.2-1.2V6.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.5 8.5V5.2A1.2 1.2 0 0 1 4.7 4h3l1.4 2.1" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          选择音频文件
+        </button>
+        <button class="pick alt" id="pickFolder" type="button">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M2.5 6.1h5l1.6 2h8.4v7a1.3 1.3 0 0 1-1.3 1.3H3.8a1.3 1.3 0 0 1-1.3-1.3V6.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M2.5 7.9V4.9a1.1 1.1 0 0 1 1.1-1.1h3.6l1.6 2.3" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 11v4m-2-2h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          转换整个文件夹
+        </button>
+      </div>
+      <div class="drop-help"><svg viewBox="0 0 16 16" fill="none"><path d="M2 5.3h4.2l1.2 1.6h6.6v5.6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5.3Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 9.2v3.1m0 0L6.7 11M8 12.3l1.3-1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>可拖入文件夹，递归找出其中所有受支持的加密音频</div>
+      <div class="formats"><span class="hot">.kgm</span><span class="hot">.kgma</span><span class="pink">VPR 魔数</span><span class="mint">.ncm</span></div>
+      <input id="fileInput" type="file" accept=".kgm,.kgma,.ncm,audio/*" multiple hidden>
+      <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
+    </section>
+
+    <div class="privacy">
+      <span><svg viewBox="0 0 16 16" fill="none"><path d="M8 1.8 13 3.7v3.8c0 3-2 5.4-5 6.7-3-1.3-5-3.7-5-6.7V3.7L8 1.8Z" stroke="currentColor" stroke-width="1.3"/><path d="m5.8 7.8 1.5 1.5 2.9-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>无需安装 · 无需联网</span>
+      <span><svg viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10v7H3z" stroke="currentColor" stroke-width="1.3"/><path d="M5 7h6M5 9h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>解密只在本机内存完成</span>
+      <span><svg viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0L5.3 7.4M8 10l2.7-2.6M3 11.5v1.3h10v-1.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>原文件不会被修改</span>
+    </div>
+
+    <section class="results" id="results" aria-live="polite">
+      <div class="results-head">
+        <div class="results-title"><h3>解密队列</h3><span class="count" id="count">0 个文件</span><span class="batch-progress" id="batchProgress" hidden></span></div>
+        <span class="results-hint" id="queueHint">解密完成后点击右侧按钮保存</span>
+      </div>
+      <div class="scan-info" id="scanInfo" hidden><svg viewBox="0 0 16 16" fill="none"><path d="M2 5.3h4.2l1.2 1.6h6.6v5.6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5.3Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M2 6.9V4.7a1 1 0 0 1 1-1h3l1.3 1.6" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg><span id="scanInfoText"></span></div>
+      <div class="queue" id="queue"></div>
+    </section>
+
+    <div class="tech">
+      <article class="ncm-c"><h4><i></i>NCM · 网易云</h4><p>AES-128-ECB 解出 RC4 密钥与元数据，再用 <code>256 B</code> 周期变种流还原媒体。</p></article>
+      <article class="kgm-c"><h4><i></i>KGM / KGMA · 酷狗</h4><p>16 字节头密钥轮换为 17 字节，三张掩码表叠加半字节扩散，逐字节还原。</p></article>
+      <article class="vpr-c"><h4><i></i>VPR · 酷狗变体</h4><p>按 16 字节魔数自动识别，在 KGM 核心上追加 <code>VprMaskDiff</code> 差异层。</p></article>
+    </div>
+  </main>
+  <footer>所有计算均由当前页面的 JavaScript 完成 · <code>NO UPLOAD · NO SERVER · NO TRACKING</code></footer>
+</div>
+<div class="drop-anywhere" aria-hidden="true"><span>松开鼠标 · 立即解密</span></div>
+<script>
+/* =====================================================================
+   Worker runtime — self-contained: AES-128, NCM, KGMA/KGM/VPR, metadata
+   ===================================================================== */
+function workerRuntime(){
+  'use strict';
+  const hex = h => {
+    h=h.replace(/\s+/g,'');
+    const a=new Uint8Array(h.length/2);
+    for(let i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);
+    return a;
+  };
+  const VPR_MAGIC=hex('0528bc96e9e45a4391aabdd07af53631');
+  const KGM_MAGIC=hex('7cd532eb86027f4ba8afa68e0fff9914');
+  const NCM_MAGIC=hex('4354454e4644414d01');
+  const VPR_DIFF=hex('25dfe8a6751e750e2f80f32db8b6e31100');
+  const TABLE1=hex(
+    '000000000000000000000000000000000001210161012101'+
+    'e101210161012101d223020242420202c2c2020242420202'+
+    'd3d3020363436303e3c3e3036343630394b4946504040404'+
+    '84848484040404049595959504052505e585a585e5052505'+
+    'd6b696b6d6270606c6c68686c6c60606d7d79797d7d70607'+
+    'e7c7e787e7c7e70718381878183818e90808080808080808'+
+    '19191919191919190809290969092909da3a1a3a5a3a1a3a'+
+    'da2b0a0a4a4a0a0adbdb1b1b5b5b1b1bdbdb0a0b6b4b6b0b'+
+    '9cbc9c7c1c3c1c7c9cbc9c6d0c0c0c0c9d9d9d9d1d1d1d1d'+
+    '9d9d9d9d0c0d2d0ddebe9ebede3e1e3edebe9ebede2f0e0e'+
+    'dfdf9f9fdfdf1f1fdfdf9f9fdfdf0e0f00200060002000e0'+
+    '00200060002000f1'
+  );
+  const TABLE2=hex(
+    '000000000000000000000000000000000001230167012301'+
+    'ef01230167012301df21020246460202cece020246460202'+
+    'dede020365476503edcfed03654765039dbf9d6304040404'+
+    '8c8c8c8c040404049c9c9c9c04052705eb8daf8deb052705'+
+    'dbbd9fbddb250606caca8e8ecaca0606dada9e9edada0607'+
+    'e9cbe98fe9cbe907193b197f193b19e70808080808080808'+
+    '181818181818181808092b096f092b09d7391b395f391b39'+
+    'd7290a0a4e4e0a0ad6d61a1a5e5e1a1ad6d60a0b6d4f6d0b'+
+    '95b7957b1d3f1d7b95b7956b0c0c0c0c949494941c1c1c1c'+
+    '949494940c0d2f0dd3b597b5d33d1f3dd3b597b5d32d0e0e'+
+    'd2d29696d2d21e1ed2d29696d2d20e0f00220066002200ee'+
+    '00220066002200fe'
+  );
+  const PREDEF=hex(
+    'b8d53db2e9af788c8333715176a0cd372f3e358da9be98b7'+
+    'e78c22ce5a61df686989fea5b6dea977fcc8bdbde56d3e5a'+
+    '36ef694ebee1e9661cf3d902b6f2129b44d06fb93589b646'+
+    '6d73820669c1edd785c230dfa262be792d62623d0d7ebe48'+
+    '892302a0e4d57551320253fd163a213b160fc3b2bbb3e2ba'+
+    '3a3d13ecf6014584a5700f93490c64cd31d5cc4c07019e00'+
+    '1a2390bf881e3baba63ec47347107e3b5ebce30084ff09d4'+
+    'e0890f5b58704ffb65d85c531bd3c8c6bfef98b0504f0fea'+
+    'e583588c282c8467cdd09e47db2750caf46363e8977f1b4b'+
+    '0cc2c1214ccc58f59452a3f3d3e068f40023f35e0a7b93dd'+
+    'ab12b213e884d7a79f0f324c551d043652dc03f3f94e42e9'+
+    '3d61ef7cb6b39350'
+  );
+
+  /* ————— AES-128 (FIPS-197), ECB decrypt; used only for tiny NCM envelopes ————— */
+  const SBOX=hex(
+    '637c777bf26b6fc53001672bfed7ab76ca82c97dfa5947f0'+
+    'add4a2af9ca472c0b7fd9326363ff7cc34a5e5f171d83115'+
+    '04c723c31896059a071280e2eb27b27509832c1a1b6e5aa0'+
+    '523bd6b329e32f8453d100ed20fcb15b6acbbe394a4c58cf'+
+    'd0efaafb434d338545f9027f503c9fa851a3408f929d38f5'+
+    'bcb6da2110fff3d2cd0c13ec5f974417c4a77e3d645d1973'+
+    '60814fdc222a908846eeb814de5e0bdbe0323a0a4906245c'+
+    'c2d3ac629195e479e7c8376d8dd54ea96c56f4ea657aae08'+
+    'ba78252e1ca6b4c6e8dd741f4bbd8b8a703eb5664803f60e'+
+    '613557b986c11d9ee1f8981169d98e949b1e87e9ce5528df'+
+    '8ca1890dbfe6426841992d0fb054bb16'
+  );
+  const RSBOX=new Uint8Array(256);
+  for(let i=0;i<256;i++)RSBOX[SBOX[i]]=i;
+  const RCON=[1,2,4,8,16,32,64,128,27,54];
+  const xtime=x=>((x<<1)^((x&128)?27:0))&255;
+  const gm=(a,b)=>{let p=0;for(let i=0;i<8;i++){if(b&1)p^=a;a=xtime(a);b>>=1;}return p;};
+  const M9=new Uint8Array(256),M11=new Uint8Array(256),M13=new Uint8Array(256),M14=new Uint8Array(256);
+  for(let i=0;i<256;i++){M9[i]=gm(i,9);M11[i]=gm(i,11);M13[i]=gm(i,13);M14[i]=gm(i,14);}
+  function expandKey(key){
+    const w=new Uint8Array(176);w.set(key);
+    let generated=16,rc=0;
+    while(generated<176){
+      let t0=w[generated-4],t1=w[generated-3],t2=w[generated-2],t3=w[generated-1];
+      if(generated%16===0){
+        const tmp=t0;t0=SBOX[t1]^RCON[rc++];t1=SBOX[t2];t2=SBOX[t3];t3=SBOX[tmp];
+      }
+      w[generated]=w[generated-16]^t0;w[generated+1]=w[generated-15]^t1;
+      w[generated+2]=w[generated-14]^t2;w[generated+3]=w[generated-13]^t3;
+      generated+=4;
+    }
+    return w;
+  }
+  function decryptBlock(input,roundKeys){
+    const s=new Uint8Array(input);
+    const add=(round)=>{for(let i=0;i<16;i++)s[i]^=roundKeys[round*16+i];};
+    const invShift=()=>{
+      const t=s.slice();
+      for(let r=1;r<4;r++)for(let c=0;c<4;c++)s[r+4*c]=t[r+4*((c-r+4)&3)];
+    };
+    const invSub=()=>{for(let i=0;i<16;i++)s[i]=RSBOX[s[i]];};
+    const invMix=()=>{
+      for(let c=0;c<4;c++){
+        const i=4*c,a0=s[i],a1=s[i+1],a2=s[i+2],a3=s[i+3];
+        s[i]=M14[a0]^M11[a1]^M13[a2]^M9[a3];
+        s[i+1]=M9[a0]^M14[a1]^M11[a2]^M13[a3];
+        s[i+2]=M13[a0]^M9[a1]^M14[a2]^M11[a3];
+        s[i+3]=M11[a0]^M13[a1]^M9[a2]^M14[a3];
+      }
+    };
+    add(10);
+    for(let r=9;r>0;r--){invShift();invSub();add(r);invMix();}
+    invShift();invSub();add(0);
+    return s;
+  }
+  function aesEcbDecryptRaw(cipher,key){
+    if(!cipher.length||cipher.length%16)throw new Error('AES 密文长度不是 16 的正整数倍');
+    const w=expandKey(key),out=new Uint8Array(cipher.length);
+    for(let p=0;p<cipher.length;p+=16)out.set(decryptBlock(cipher.subarray(p,p+16),w),p);
+    return out;
+  }
+  function unpad(b){
+    const n=b[b.length-1];
+    if(!n||n>16||n>b.length)throw new Error('AES 解密失败：填充无效');
+    for(let i=b.length-n;i<b.length;i++)if(b[i]!==n)throw new Error('AES 解密失败：填充无效');
+    return b.subarray(0,b.length-n);
+  }
+  function aesUnwrap(cipher,keyText){
+    return unpad(aesEcbDecryptRaw(cipher,new TextEncoder().encode(keyText)));
+  }
+  function decodeB64(bytes){
+    let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+    let bin;try{bin=atob(s);}catch(e){throw new Error('NCM 元数据 Base64 无效');}
+    const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+    return out;
+  }
+  function readBlob(data,pos){
+    if(pos+4>data.length)throw new Error('NCM 文件被截断：缺少长度字段');
+    const len=(data[pos]|data[pos+1]<<8|data[pos+2]<<16|data[pos+3]<<24)>>>0;
+    pos+=4;if(pos+len>data.length)throw new Error('NCM 文件被截断：字段长度超出文件');
+    return [data.subarray(pos,pos+len),pos+len];
+  }
+  const joinBytes=(a,b)=>a+b;
+  const cleanName=s=>s.replace(/[?:"*<>|/\\]/g,c=>({'?':'？',':':'：','"':'＂','*':'＊','<':'＜','>':'＞','|':'｜','/':'／','\\':'＼'}[c]));
+
+  /* ————— Metadata readers for friendly result cards ————— */
+  function parseFlacMeta(a){
+    const meta={};let p=4;
+    try{
+      while(p+4<=a.length){
+        const h=a[p],last=(h&128)!==0,type=h&127,size=(a[p+1]<<16)|(a[p+2]<<8)|a[p+3];p+=4;
+        if(p+size>a.length)break;
+        if(type===0&&size>=34){
+          const v=new DataView(a.buffer,a.byteOffset+p,size);
+          const packed=v.getBigUint64(10,false);
+          meta.sampleRate=Number(packed>>44n);
+          meta.channels=Number((packed>>41n)&7n)+1;
+          meta.bits=Number((packed>>36n)&31n)+1;
+          const total=Number(packed&((1n<<36n)-1n));
+          if(meta.sampleRate)meta.duration=total/meta.sampleRate;
+        }else if(type===4&&size>=8){
+          const v=new DataView(a.buffer,a.byteOffset+p,size);let q=0;
+          const vl=v.getUint32(q,true);q+=4+vl;
+          if(q+4<=size){
+            const count=v.getUint32(q,true);q+=4;
+            const dec=new TextDecoder('utf-8');const found={};
+            for(let n=0;n<count&&q+4<=size;n++){
+              const l=v.getUint32(q,true);q+=4;if(q+l>size)break;
+              const line=dec.decode(a.subarray(p+q,p+q+l));q+=l;
+              const eq=line.indexOf('=');if(eq<1)continue;
+              const k=line.slice(0,eq).toUpperCase(),val=line.slice(eq+1);
+              if(k==='METADATA_BLOCK_PICTURE'||k==='COVERART'){meta.coverEmbedded=true;if(!meta.coverMime)meta.coverMime='image/jpeg';}
+              if(['TITLE','ARTIST','ALBUM','ALBUMARTIST','DATE'].includes(k)){
+                found[k]=found[k]?found[k]+' / '+val:val;
+              }
+            }
+            if(found.TITLE)meta.title=found.TITLE;
+            if(found.ARTIST)meta.artist=found.ARTIST;
+            if(found.ALBUM)meta.album=found.ALBUM;
+            if(found.DATE)meta.date=found.DATE;
+          }
+        }else if(type===6&&size>=32){
+          const v=new DataView(a.buffer,a.byteOffset+p,size);let q=4;
+          const ml=v.getUint32(q,false);q+=4;
+          meta.coverEmbedded=true;meta.coverMime=new TextDecoder('latin1').decode(a.subarray(p+q,p+q+ml))||'image/jpeg';q+=ml;
+          const dl=v.getUint32(q,false);q+=4+dl;
+          if(q+20<=size)meta.coverBytes=v.getUint32(q+16,false);
+        }
+        p+=size;if(last)break;
+      }
+    }catch(e){/* metadata is optional */}
+    return meta;
+  }
+  function parseId3Meta(a){
+    const meta={};
+    try{
+      if(a.length<10||a[0]!==73||a[1]!==68||a[2]!==51)return meta;
+      const ver=a[3];let p=10;
+      if(a[5]&64){const es=((a[10]&127)<<21)|((a[11]&127)<<14)|((a[12]&127)<<7)|(a[13]&127);p+=es;}
+      const ids={TIT2:'title',TPE1:'artist',TALB:'album',TDRC:'date',TYER:'date'};
+      while(p+10<=a.length){
+        const id=String.fromCharCode(a[p],a[p+1],a[p+2],a[p+3]);
+        if(!/^[A-Z0-9]{4}$/.test(id))break;
+        const sz=ver>=4?((a[p+4]&127)<<21)|((a[p+5]&127)<<14)|((a[p+6]&127)<<7)|(a[p+7]&127):(a[p+4]<<24)|(a[p+5]<<16)|(a[p+6]<<8)|a[p+7];
+        if(sz<=0||p+10+sz>a.length)break;
+        if(ids[id]&&!meta[ids[id]]){
+          const d=a.subarray(p+10,p+10+sz),enc=d[0];let encName='utf-8';
+          if(enc===0)encName='windows-1252';else if(enc===1||enc===2)encName='utf-16'+(enc===2?'be':'le');
+          let txt=new TextDecoder(encName).decode(d.subarray(1)).replace(/^\ufeff/,'').replace(/\0+$/,'').replace(/\0/g,' / ');
+          if(txt)meta[ids[id]]=txt;
+        }else if(id==='APIC'&&!meta.coverEmbedded){
+          const d=a.subarray(p+10,p+10+sz);meta.coverEmbedded=true;
+          try{let k=1;while(k<d.length&&d[k])k++;meta.coverMime=new TextDecoder('latin1').decode(d.subarray(1,k))||'image/jpeg';}catch(e){meta.coverMime='image/jpeg';}
+        }
+        p+=10+sz;
+      }
+    }catch(e){/* metadata is optional */}
+    return meta;
+  }
+  function parseMp3(a){
+    if(a.length>=10&&a[0]===73&&a[1]===68&&a[2]===51)return parseId3Meta(a);
+    return {};
+  }
+
+  /* ————— Complete tag embedding for NCM (FLAC Vorbis comments / ID3v2 + cover) ————— */
+  const utf8Bytes=s=>new TextEncoder().encode(String(s));
+  const le32=n=>new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]);
+  const be32=n=>new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]);
+  const syncsafe32=n=>new Uint8Array([(n>>>21)&127,(n>>>14)&127,(n>>>7)&127,n&127]);
+  const asciiBytes=s=>{const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i)&255;return a;};
+  function concatBytes(parts){
+    let len=0;for(const p of parts)len+=p.length;const out=new Uint8Array(len);let at=0;
+    for(const p of parts){out.set(p,at);at+=p.length;}return out;
+  }
+  function utf16leRaw(s){const a=new Uint8Array(s.length*2);for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a[i*2]=c&255;a[i*2+1]=c>>>8;}return a;}
+  function pictureMime(d){
+    if(!d||!d.length)return '';
+    if(d[0]===0xff&&d[1]===0xd8)return 'image/jpeg';
+    if(d[0]===0x89&&d[1]===0x50&&d[2]===0x4e&&d[3]===0x47)return 'image/png';
+    if(d[0]===0x52&&d[1]===0x49&&d[2]===0x46&&d[3]===0x46&&d[8]===0x57&&d[9]===0x45)return 'image/webp';
+    if(d[0]===0x47&&d[1]===0x49&&d[2]===0x46)return 'image/gif';
+    return 'image/jpeg';
+  }
+  function pictureSize(d,mime){
+    try{
+      if(mime==='image/png'&&d.length>=24){const v=new DataView(d.buffer,d.byteOffset,d.length);return {width:v.getUint32(16,false),height:v.getUint32(20,false),depth:d[24]};}
+      if(mime==='image/jpeg'){
+        let i=2;while(i+9<d.length){
+          if(d[i]!==0xff){i++;continue;}while(d[i]===0xff)i++;const m=d[i++];
+          if(m===0xd8||m===0xd9||(m>=0xd0&&m<=0xd7)||m===0x01)continue;
+          const len=(d[i]<<8)|d[i+1];if(len<2)break;
+          if([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(m))return {width:(d[i+5]<<8)|d[i+6],height:(d[i+3]<<8)|d[i+4],depth:d[i+2]};
+          i+=len;
+        }
+      }
+    }catch(e){}
+    return {width:0,height:0,depth:0};
+  }
+  function flacPicturePayload(cover){
+    const mime=pictureMime(cover),dim=pictureSize(cover,mime),mimeB=asciiBytes(mime);
+    return concatBytes([be32(3),be32(mimeB.length),mimeB,be32(0),be32(dim.width),be32(dim.height),be32(dim.depth),be32(0),be32(cover.length),cover]);
+  }
+  function parseVorbisBlock(payload){
+    const dv=new DataView(payload.buffer,payload.byteOffset,payload.length);let q=0;
+    if(payload.length<8)return {vendor:'',comments:[]};
+    const vl=dv.getUint32(q,true);q+=4;if(q+vl>payload.length)return {vendor:'',comments:[]};
+    const vendor=new TextDecoder('utf-8').decode(payload.subarray(q,q+vl));q+=vl;
+    if(q+4>payload.length)return {vendor,comments:[]};
+    const count=dv.getUint32(q,true);q+=4;const comments=[],dec=new TextDecoder('utf-8');
+    for(let n=0;n<count&&q+4<=payload.length;n++){
+      const l=dv.getUint32(q,true);q+=4;if(q+l>payload.length)break;
+      const line=dec.decode(payload.subarray(q,q+l));q+=l;const eq=line.indexOf('=');
+      if(eq>0)comments.push([line.slice(0,eq).toUpperCase(),line.slice(eq+1)]);
+    }
+    return {vendor,comments};
+  }
+  function vorbisPayload(comments,vendor){
+    const vendorB=utf8Bytes(vendor||'Unlock Studio 1.0'),rows=[];
+    for(const [k,v] of comments){if(!k||v===undefined||v===null||String(v)==='')continue;const key=String(k).toUpperCase(),line=utf8Bytes(key+'='+String(v));rows.push(concatBytes([le32(line.length),line]));}
+    return concatBytes([le32(vendorB.length),vendorB,le32(rows.length),...rows]);
+  }
+  function tagFlac(a,fields,cover){
+    if(a.length<8||a[0]!==102||a[1]!==76||a[2]!==97||a[3]!==67)return null;
+    const hasCover=!!(cover&&cover.length);
+    let p=4,ended=false,kept=[],oldPictures=[],old={vendor:'',comments:[]};
+    while(p+4<=a.length){
+      const h=a[p],last=(h&128)!==0,type=h&127,size=(a[p+1]<<16)|(a[p+2]<<8)|a[p+3];p+=4;
+      if(p+size>a.length)return null;
+      const payload=a.subarray(p,p+size);
+      if(type===0||type===1){if(type===0)kept.push({type,payload});}
+      else if(type===4){const v=parseVorbisBlock(payload);if(v.vendor)old.vendor=v.vendor;old.comments=v.comments;}
+      else if(type===6){oldPictures.push(payload);if(!hasCover)kept.push({type,payload});}
+      else kept.push({type,payload});
+      p+=size;if(last){ended=true;break;}
+    }
+    if(!ended)return null;
+    const frames=a.subarray(p),incoming=fields.filter(([k,v])=>k&&v!==undefined&&v!==null&&String(v)!=='');
+    const replace=new Set(incoming.map(([k])=>k.toUpperCase()));if(hasCover)replace.add('METADATA_BLOCK_PICTURE');
+    const comments=incoming.map(([k,v])=>[k.toUpperCase(),String(v)]);
+    for(const [k,v] of old.comments){if(replace.has(k))continue;if(hasCover&&(k==='COVERART'||k==='COVERARTMIME'))continue;comments.push([k,v]);}
+    kept.push({type:4,payload:vorbisPayload(comments,old.vendor)});
+    if(hasCover){kept.push({type:6,payload:flacPicturePayload(cover)});}
+    // If an outer cover exists it replaced old pictures; otherwise old picture blocks were kept above.
+    let total=4;for(const b of kept)total+=4+b.payload.length;total+=frames.length;
+    const out=new Uint8Array(total);out.set(a.subarray(0,4),0);let at=4;
+    for(let i=0;i<kept.length;i++){const b=kept[i],len=b.payload.length;out[at]=b.type|(i===kept.length-1?128:0);out[at+1]=(len>>>16)&255;out[at+2]=(len>>>8)&255;out[at+3]=len&255;out.set(b.payload,at+4);at+=4+len;}
+    out.set(frames,at);return out;
+  }
+  function readId3(a){
+    if(a.length<10||a[0]!==73||a[1]!==68||a[2]!==51)return {ver:4,offset:0,frames:[]};
+    const ver=a[3],flags=a[5],size=((a[6]&127)<<21)|((a[7]&127)<<14)|((a[8]&127)<<7)|(a[9]&127);
+    let end=10+size+(ver===4&&(flags&16)?10:0);if(end>a.length)end=a.length;
+    const frames=[];if(ver!==3&&ver!==4)return {ver:4,offset:end,frames};
+    let p=10;if(flags&64&&p+4<=end){const ext=((a[p]&127)<<21)|((a[p+1]&127)<<14)|((a[p+2]&127)<<7)|(a[p+3]&127);p+=ver===3?ext:ext+4;}
+    while(p+10<=end){
+      const id=String.fromCharCode(a[p],a[p+1],a[p+2],a[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
+      const sz=ver===4?((a[p+4]&127)<<21)|((a[p+5]&127)<<14)|((a[p+6]&127)<<7)|(a[p+7]&127):(a[p+4]<<24)|(a[p+5]<<16)|(a[p+6]<<8)|a[p+7];
+      if(sz<=0||p+10+sz>end)break;frames.push({id,data:a.subarray(p+10,p+10+sz),flags:[a[p+8],a[p+9]]});p+=10+sz;
+    }
+    return {ver,offset:end,frames};
+  }
+  function id3Frame(id,payload,ver){
+    return concatBytes([asciiBytes(id),ver>=4?syncsafe32(payload.length):be32(payload.length),new Uint8Array(2),payload]);
+  }
+  function id3TextPayload(text,ver){
+    return ver>=4?concatBytes([new Uint8Array([3]),utf8Bytes(text)]):concatBytes([new Uint8Array([1,0xff,0xfe]),utf16leRaw(text)]);
+  }
+  function id3CommentPayload(text,ver){
+    return ver>=4?concatBytes([new Uint8Array([3]),asciiBytes('eng'),new Uint8Array([0]),utf8Bytes(text)]):concatBytes([new Uint8Array([1]),asciiBytes('eng'),new Uint8Array([0xff,0xfe,0,0,0xff,0xfe]),utf16leRaw(text)]);
+  }
+  function id3TxxxPayload(desc,value,ver){
+    return ver>=4?concatBytes([new Uint8Array([3]),utf8Bytes(desc),new Uint8Array([0]),utf8Bytes(value)]):concatBytes([new Uint8Array([1,0xff,0xfe]),utf16leRaw(desc),new Uint8Array([0,0,0xff,0xfe]),utf16leRaw(value)]);
+  }
+  function tagMp3(a,fields,cover,ncmJson){
+    const old=readId3(a),ver=old.ver===4?4:3,replace=new Set();
+    const fresh=[];const addText=(id,v)=>{if(v!==undefined&&v!==null&&String(v)!==''){fresh.push(id3Frame(id,id3TextPayload(String(v),ver),ver));replace.add(id);}};
+    const title=fields.find(([k])=>k==='TITLE'),artists=fields.filter(([k])=>k==='ARTIST').map(x=>x[1]),album=fields.find(([k])=>k==='ALBUM'),aa=fields.find(([k])=>k==='ALBUMARTIST'),date=fields.find(([k])=>k==='DATE'),cloud=fields.find(([k])=>k==='DESCRIPTION');
+    addText('TIT2',title&&title[1]);addText('TPE1',artists.join(' / '));addText('TPE2',aa&&aa[1]);addText('TALB',album&&album[1]);addText(ver>=4?'TDRC':'TYER',date&&date[1]);
+    if(date){replace.add('TYER');replace.add('TDRC');}
+    if(cloud&&cloud[1]){fresh.push(id3Frame('COMM',id3CommentPayload(String(cloud[1]),ver),ver));replace.add('COMM');}
+    if(ncmJson){fresh.push(id3Frame('TXXX',id3TxxxPayload('NCM_METADATA',ncmJson,ver),ver));}
+    if(cover&&cover.length){const mime=asciiBytes(pictureMime(cover));fresh.push(id3Frame('APIC',concatBytes([new Uint8Array([0]),mime,new Uint8Array([0,3,0]),cover]),ver));replace.add('APIC');}
+    const kept=[];for(const f of old.frames){if(replace.has(f.id))continue;if(f.flags[0]!==0||f.flags[1]!==0)continue;kept.push(id3Frame(f.id,f.data,ver));}
+    const body=concatBytes([...fresh,...kept]),tag=concatBytes([asciiBytes('ID3'),new Uint8Array([ver,0,0]),syncsafe32(body.length),body]);
+    return concatBytes([tag,a.subarray(old.offset)]);
+  }
+  function personNames(v){
+    const out=[];
+    if(typeof v==='string'){if(v)out.push(v);}
+    else if(Array.isArray(v)){for(const item of v){if(typeof item==='string'){if(item)out.push(item);}else if(Array.isArray(item)&&item.length)out.push(String(item[0]));else if(item&&typeof item==='object'&&item.name)out.push(String(item.name));}}
+    return out;
+  }
+  function embedNcmMetadata(out,doc,artists,albumArtists,cloudkey,cover){
+    const fields=[],add=(k,v)=>{if(v!==undefined&&v!==null&&String(v)!=='')fields.push([k,String(v)]);};
+    add('TITLE',doc.musicName);
+    for(const a of artists)add('ARTIST',a);
+    if(albumArtists.length)add('ALBUMARTIST',albumArtists.join(' / '));
+    add('ALBUM',doc.album);
+    add('DATE',doc.date||doc.year||doc.releaseDate||doc.publishTime);
+    add('GENRE',doc.genre);
+    add('TRACKNUMBER',doc.trackNumber||doc.track);
+    add('COMMENT',doc.comment);
+    let ncmJson='';try{ncmJson=JSON.stringify(doc);}catch(e){}
+    if(cloudkey)add('DESCRIPTION',cloudkey);
+    if(ncmJson)add('NCM_METADATA',ncmJson);
+    let tagged=null,format='',tagError='';
+    try{
+      if(out.length>=4&&out[0]===102&&out[1]===76&&out[2]===97&&out[3]===67){format='flac';tagged=tagFlac(out,fields,cover);}
+      else if(out.length>4&&(out[0]===73&&out[1]===68&&out[2]===51||out[0]===0xff&&(out[1]&224)===224)){format='mp3';tagged=tagMp3(out,fields,cover,ncmJson);}
+    }catch(e){tagged=null;tagError=(e&&e.stack)||String(e);}
+    return {audio:tagged||out,tagged:!!tagged,format,tagError};
+  }
+
+  /* ————— NCM ————— */
+  function decryptNcm(data,report){
+    if(data.length<10)throw new Error('NCM 文件过短');
+    report('校验 NCM 文件头',.04);
+    let p=10;
+    let blob; [blob,p]=readBlob(data,p);
+    const encKey=new Uint8Array(blob.length);for(let i=0;i<blob.length;i++)encKey[i]=blob[i]^0x64;
+    report('AES-128-ECB 解开 RC4 密钥信封',.1);
+    const keyPlain=aesUnwrap(encKey,'hzHRAmso5kInbaxW');
+    if(keyPlain.length<17)throw new Error('NCM 密钥明文不足 17 字节');
+    const rc4key=keyPlain.subarray(17);if(!rc4key.length)throw new Error('NCM 的 RC4 密钥为空');
+
+    [blob,p]=readBlob(data,p);
+    const metaXor=new Uint8Array(blob.length);for(let i=0;i<blob.length;i++)metaXor[i]=blob[i]^0x63;
+    if(metaXor.length<22)throw new Error('NCM 元数据前缀不足 22 字节');
+    let cloudkey='';for(let i=0;i<metaXor.length;i++)cloudkey+=String.fromCharCode(metaXor[i]);
+    report('还原曲目信息与封面位置',.17);
+    const jsonRaw=unpad(aesEcbDecryptRaw(decodeB64(metaXor.subarray(22)),new TextEncoder().encode("#14ljk_!\\]&0U<'(")));
+    if(jsonRaw.length<6)throw new Error('NCM 元数据明文不足 6 字节');
+    let doc;try{doc=JSON.parse(new TextDecoder('utf-8').decode(jsonRaw.subarray(6)).replace(/\0+$/,''));}catch(e){throw new Error('NCM 元数据 JSON 无法解析');}
+    const title=String(doc.musicName||''),fmt=String(doc.format||'').toLowerCase(),album=String(doc.album||'');
+    const artists=personNames(doc.artist),albumArtists=personNames(doc.albumArtist);
+    p+=9;[blob,p]=readBlob(data,p);                 // CRC32 + 5 unknown bytes + cover blob
+    const cover=new Uint8Array(blob.length);cover.set(blob);
+    const enc=data.subarray(p),out=new Uint8Array(enc.length),total=out.length;
+    report('生成 256 字节周期 RC4 变种密钥流',.22);
+    const S=new Uint8Array(256),K=new Uint8Array(256);for(let i=0;i<256;i++)S[i]=i;
+    let j=0;for(let i=0;i<256;i++){j=(j+S[i]+rc4key[i%rc4key.length])&255;const t=S[i];S[i]=S[j];S[j]=t;}
+    for(let i=0;i<256;i++){const a=(i+1)&255,b=S[(a+S[a])&255];K[i]=S[(S[a]+b)&255];}
+    let next=1<<20;
+    for(let off=0;off<total;off+=256){
+      const lim=Math.min(256,total-off);
+      for(let i=0;i<lim;i++)out[off+i]=enc[off+i]^K[i];
+      if(off>=next){report('逐字节还原 NCM 音频流',.22+.7*((off+256)/Math.max(1,total)));next+=1<<20;}
+    }
+    report('写入完整曲目信息并内嵌封面',.94);
+    const embedded=embedNcmMetadata(out,doc,artists,albumArtists,cloudkey,cover),finalAudio=embedded.audio;
+    const actualExt=(embedded.format||fmt||'mp3').toLowerCase();
+    const meta={title,artist:artists.join('、'),album,artists,albumArtist:albumArtists.join('、'),format:actualExt,tagsEmbedded:embedded.tagged,tagError:embedded.tagError||''};
+    let probe={};try{probe=actualExt==='flac'?parseFlacMeta(finalAudio):parseId3Meta(finalAudio);}catch(e){}
+    meta.coverEmbedded=!!(cover.length||probe.coverEmbedded);
+    if(meta.coverEmbedded){meta.coverMime=cover.length?pictureMime(cover):(probe.coverMime||'image/jpeg');meta.coverBytes=cover.length||probe.coverBytes||0;}
+    meta.date=doc.date||doc.year||doc.releaseDate||doc.publishTime||'';
+    const artistJoin=artists.slice(0,3).join(',');
+    return {audio:finalAudio,cover,format:actualExt,extension:actualExt,kind:'ncm',label:'NCM',meta,
+      nativeName:cleanName(title+' - '+artistJoin+'.'+(fmt||'mp3'))};
+  }
+
+  /* ————— KGM / KGMA / VPR ————— */
+  function decryptKgm(data,isVpr,report){
+    if(data.length<44)throw new Error('文件过短，不足 44 字节头部');
+    const headerLen=(data[16]|data[17]<<8|data[18]<<16|data[19]<<24)>>>0;
+    if(headerLen<44||headerLen>data.length)throw new Error('酷狗头部长度越界：'+headerLen);
+    const key17=new Uint8Array(17);key17.set(data.subarray(28,44));key17[16]=0;
+    const start=headerLen,total=data.length-start,out=new Uint8Array(total);
+    report(isVpr?'VPR 魔数 · 准备 17 字节轮换掩码':'KGM 魔数 · 准备逐位置掩码',.06);
+    let p17=0,p272=0,next=1<<20;
+    for(let i=0;i<total;i++){
+      let med=data[start+i]^key17[p17];
+      med^=(med&15)<<4;
+      let offset=i>>4,msk=0;
+      while(offset>=17){
+        msk^=TABLE1[offset%272];offset>>=4;
+        msk^=TABLE2[offset%272];offset>>=4;
+      }
+      msk^=PREDEF[p272];msk^=(msk&15)<<4;
+      let value=med^msk;if(isVpr)value^=VPR_DIFF[p17];
+      out[i]=value;
+      p17++;if(p17===17)p17=0;p272++;if(p272===272)p272=0;
+      if(i>=next){report(isVpr?'逐字节还原 VPR 音频流':'逐字节还原 KGM 音频流',.07+.85*((i+1)/Math.max(1,total)));next+=1<<20;}
+    }
+    report('嗅探明文格式并读取音频标签',.94);
+    let format='bin',ext='bin',meta={};
+    if(out[0]===102&&out[1]===76&&out[2]===97){format='flac';ext='flac';meta=parseFlacMeta(out);}
+    else if(out[0]===73&&out[1]===68&&out[2]===51){format='mp3';ext='mp3';meta=parseMp3(out);}
+    return {audio:out,format,extension:ext,kind:isVpr?'kgm-vpr':'kgm-kgm',label:isVpr?'VPR':'KGM',meta};
+  }
+
+  self.onmessage=event=>{
+    const {id,buffer}=event.data;const start=performance.now();
+    const report=(stage,progress)=>self.postMessage({type:'progress',id,stage,progress:Math.max(0,Math.min(1,progress))});
+    try{
+      const data=new Uint8Array(buffer);if(!data.length)throw new Error('文件是空的');
+      let magic='';
+      if(data.length>=9&&NCM_MAGIC.every((v,i)=>data[i]===v))magic='ncm';
+      else if(data.length>=16&&VPR_MAGIC.every((v,i)=>data[i]===v))magic='vpr';
+      else if(data.length>=16&&KGM_MAGIC.every((v,i)=>data[i]===v))magic='kgm';
+      if(!magic)throw new Error('无法识别文件头：不是 NCM、KGM 或 VPR 加密音频');
+      let result;
+      if(magic==='ncm')result=decryptNcm(data,report);
+      else result=decryptKgm(data,magic==='vpr',report);
+      result.elapsed=(performance.now()-start)/1000;
+      self.postMessage({type:'done',id,...result,audio:result.audio.buffer},[result.audio.buffer]);
+    }catch(err){
+      self.postMessage({type:'error',id,message:(err&&err.message)||String(err),elapsed:(performance.now()-start)/1000});
+    }
+  };
+}
+
+/* =====================================================================
+   Main thread — drag & drop files/folders, auto-matched source grants,
+   batch queue, progress and direct writes through the File System API
+   ===================================================================== */
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const drop=$('drop'),picker=$('pick'),folderPicker=$('pickFolder'),input=$('fileInput'),folderInput=$('folderInput');
+  const queueEl=$('queue'),results=$('results'),countEl=$('count'),hintEl=$('queueHint'),auto=$('autoDownload'),autoWrap=$('autoWrap');
+  const dirButton=$('dirButton'),dirButtonText=$('dirButtonText'),dirStatus=$('dirStatus'),saveNote=$('saveNote');
+  const scanInfo=$('scanInfo'),scanInfoText=$('scanInfoText'),batchProgress=$('batchProgress');
+  const SUPPORTED=/\.(ncm|kgm|kgma)$/i;
+  const jobs=new Map(),waiting=[];let seq=0,active=null,totalFiles=0;
+  let outputDir=null;const sourceDirs=[];let restoreDone=false;let sourceIssue='';
+  let worker=null,workerUrl=null;
+  try{
+    const source='('+workerRuntime.toString()+')();';
+    workerUrl=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+    worker=new Worker(workerUrl);
+  }catch(err){hintEl.textContent='此浏览器无法启动 Web Worker：'+err.message;}
+
+  const fmtBytes=n=>{if(!isFinite(n))return '';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(n<102400?1:0)+' KB';return (n/1048576).toFixed(2)+' MB';};
+  const fmtDuration=s=>{if(!isFinite(s)||s<=0)return '';const total=Math.round(s),m=Math.floor(total/60),sec=total%60;return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');};
+  const extOf=name=>{const m=/\.([^.]+)$/.exec(name||'');return m?m[1].toUpperCase():'AUDIO';};
+  const hexOf=buf=>Array.from(new Uint8Array(buf).slice(0,8),b=>b.toString(16).padStart(2,'0')).join('');
+  const span=(cls,text)=>{const el=document.createElement('span');el.className=cls;el.textContent=text;return el;};
+  const nextTick=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const currentMode=()=>{const x=document.querySelector('input[name="saveMode"]:checked');return x?x.value:'download';};
+  const dirWriteAvailable=()=>typeof window.showDirectoryPicker==='function';
+
+  /* ————— IndexedDB: remember directory handles across reloads ————— */
+  let dbPromise=null;
+  function handleDb(){
+    if(!window.indexedDB)return Promise.reject(new Error('IndexedDB unavailable'));
+    if(!dbPromise){
+      dbPromise=new Promise((resolve,reject)=>{
+        const req=indexedDB.open('unlock-studio-handles',1);
+        req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('handles'))req.result.createObjectStore('handles');};
+        req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('IndexedDB error'));
+      }).catch(err=>{dbPromise=null;throw err;});
+    }
+    return dbPromise;
+  }
+  async function dbGet(key){
+    const db=await handleDb();
+    return new Promise((resolve,reject)=>{const tx=db.transaction('handles','readonly'),req=tx.objectStore('handles').get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  }
+  async function dbSet(key,value){
+    const db=await handleDb();
+    return new Promise((resolve,reject)=>{const tx=db.transaction('handles','readwrite');tx.objectStore('handles').put(value,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+  }
+  async function restoreHandles(){
+    try{const saved=await dbGet('outputDir');if(saved&&saved.kind==='directory')outputDir=saved;}catch(err){}
+    try{const saved=await dbGet('sourceDirs');if(Array.isArray(saved)){for(const h of saved){if(h&&h.kind==='directory')sourceDirs.push(h);}}}catch(err){}
+    restoreDone=true;updateSaveUI();
+  }
+  const restorePromise=restoreHandles();
+  async function persist(key,value){try{await dbSet(key,value);}catch(err){/* private mode can disable persistence; the in-memory grant still works */}}
+  async function registerSourceHandle(handle){
+    for(const existing of sourceDirs){
+      try{if(typeof existing.isSameEntry==='function'&&await existing.isSameEntry(handle))return existing;}catch(err){}
+    }
+    sourceDirs.push(handle);await persist('sourceDirs',sourceDirs);updateSaveUI();return handle;
+  }
+  async function writePermission(handle){
+    if(!handle)return 'denied';
+    try{
+      if(typeof handle.queryPermission==='function'){
+        let state=await handle.queryPermission({mode:'readwrite'});
+        if(state==='granted')return state;
+        if(typeof handle.requestPermission==='function')state=await handle.requestPermission({mode:'readwrite'});
+        return state;
+      }
+      return 'granted';
+    }catch(err){return 'denied';}
+  }
+
+  /* ————— Save destination UI ————— */
+  function idleHint(){
+    const mode=currentMode();
+    if(mode==='folder')return outputDir?'将直接写入「'+outputDir.name+'」':'尚未选择保存文件夹，解密后会先回退到浏览器下载';
+    if(mode==='source'){
+      if(!dirWriteAvailable())return '当前打开方式不支持文件夹写入，将回退浏览器下载';
+      return sourceDirs.length?('已授权 '+sourceDirs.length+' 个文件夹 · 拖入音频时自动匹配并写回'):'拖入音频后自动识别原文件夹，首次只需授权一次';
+    }
+    return auto.checked?'完成后将自动下载，也可手动再次保存':'解密完成后点击右侧按钮保存';
+  }
+  function updateSaveUI(){
+    const mode=currentMode();
+    autoWrap.hidden=mode!=='download';
+    dirStatus.dataset.mode=mode;dirStatus.classList.remove('ok');saveNote.hidden=mode==='download';
+    if(mode==='download'){dirButton.hidden=true;dirStatus.textContent='浏览器默认下载位置';saveNote.hidden=true;}
+    else if(mode==='folder'){
+      dirButton.hidden=false;dirButtonText.textContent=outputDir?'更换文件夹':'选择保存文件夹';
+      if(!dirWriteAvailable()){dirStatus.textContent='此环境不支持文件夹写入';saveNote.textContent='请使用新版 Chrome / Edge，并通过 localhost 或 HTTPS 打开；当前将使用浏览器下载。';}
+      else if(outputDir){dirStatus.textContent='已选：'+outputDir.name;dirStatus.classList.add('ok');saveNote.textContent='将直接写入所选文件夹「'+outputDir.name+'」· 整文件夹导入时保留其中的子目录结构 · 已有同名输出会被更新。';}
+      else{dirStatus.textContent='尚未选择';saveNote.textContent='可直接写入本机任意可写文件夹，无需再经过浏览器下载目录。';}
+    }else{
+      dirButton.hidden=false;dirButtonText.textContent=sourceDirs.length?'添加授权文件夹':'授权原文件夹';
+      if(!dirWriteAvailable()){dirStatus.textContent='此环境不支持文件夹写入';saveNote.textContent='请使用新版 Chrome / Edge，并通过 localhost 或 HTTPS 打开；当前将使用浏览器下载。';}
+      else if(sourceDirs.length){
+        dirStatus.textContent=sourceDirs.length===1?'已授权：'+sourceDirs[0].name:'已授权 '+sourceDirs.length+' 个文件夹';dirStatus.classList.add('ok');dirStatus.title=sourceDirs.map(h=>h.name).join('\n');
+        saveNote.textContent='拖入音频或文件夹时会自动在这些已授权的文件夹中匹配，并写回原文件旁的同一级目录 · 无需再次点击授权。未匹配到的新位置会再请求一次授权。';
+      }else{dirStatus.textContent='待授权 · 拖入时自动识别';saveNote.textContent='直接拖入音频或文件夹即可：首次会自动打开一次文件夹授权，请选中它们所在的文件夹。授权会被记住，以后自动识别并写回原目录，原加密文件保持不动。';}
+    }
+    dirStatus.title=dirStatus.textContent;
+    if(totalFiles)hintEl.textContent=idleHint();
+  }
+  async function chooseDirectory(kind){
+    if(!dirWriteAvailable()){updateSaveUI();return null;}
+    try{
+      let handle;
+      try{
+        const options={id:kind==='source'?'unlock-source':'unlock-output',mode:'readwrite',startIn:kind==='folder'&&outputDir?outputDir:'desktop'};
+        handle=await window.showDirectoryPicker(options);
+      }catch(err){if(err&&err.name==='AbortError')return null;throw err;}
+      if(await writePermission(handle)!=='granted')throw new Error('未获得文件夹写入权限');
+      if(kind==='source')await registerSourceHandle(handle);
+      else{outputDir=handle;await persist('outputDir',handle);}
+      updateSaveUI();return handle;
+    }catch(err){
+      dirStatus.classList.remove('ok');dirStatus.textContent='授权失败：'+((err&&err.message)||err);dirStatus.title=dirStatus.textContent;return null;
+    }
+  }
+  let autoGrantPromise=null;
+  function tryAutoSourceGrant(){
+    if(currentMode()!=='source')return null;
+    if(!dirWriteAvailable()){sourceIssue='unsupported';return null;}
+    if(autoGrantPromise)return autoGrantPromise;
+    let raw;
+    try{raw=window.showDirectoryPicker({id:'unlock-source',mode:'readwrite',startIn:sourceDirs.length?sourceDirs[0]:'desktop'});}
+    catch(err){sourceIssue=(err&&err.name==='AbortError')?'cancel':'blocked';return null;}
+    autoGrantPromise=(async()=>{
+      try{const handle=await raw;await registerSourceHandle(handle);sourceIssue='';return handle;}
+      catch(err){sourceIssue=(err&&err.name==='AbortError')?'cancel':'blocked';return null;}
+      finally{autoGrantPromise=null;}
+    })();
+    return autoGrantPromise;
+  }
+
+  /* ————— Recursive indexing of authorized folders (name + size matching) ————— */
+  async function indexDirectory(root){
+    const records=[];
+    async function walk(dir,prefix){
+      let it;
+      try{it=dir.entries();}catch(err){return;}
+      for await(const entry of it){
+        const name=entry[0],handle=entry[1];
+        if(handle.kind==='directory'){
+          if(name==='$RECYCLE.BIN'||name==='System Volume Information')continue;
+          await walk(handle,prefix+name+'/');
+        }else if(handle.kind==='file'&&SUPPORTED.test(name)){
+          try{const f=await handle.getFile();records.push({root,dir:root,name:f.name,lower:f.name.toLowerCase(),size:f.size,lastModified:f.lastModified,rel:prefix+f.name});}catch(err){}
+        }
+      }
+    }
+    await walk(root,'');return records;
+  }
+  async function resolveSourceTargets(items){
+    const targets=new Array(items.length).fill(null);let matched=0;
+    if(!items.length||!sourceDirs.length)return {targets,matched};
+    const records=[];
+    for(const dir of sourceDirs){
+      const permission=await writePermission(dir);
+      if(permission!=='granted')continue;
+      try{records.push(...await indexDirectory(dir));}catch(err){}
+    }
+    if(!records.length)return {targets,matched};
+    const buckets=new Map();
+    for(const rec of records){const key=rec.lower+'|'+rec.size;let arr=buckets.get(key);if(!arr){arr=[];buckets.set(key,arr);}arr.push(rec);}
+    for(let i=0;i<items.length;i++){
+      const item=items[i],key=item.file.name.toLowerCase()+'|'+item.file.size,cands=buckets.get(key);
+      if(!cands||!cands.length)continue;
+      let best=null,bestDelta=Infinity;
+      for(const rec of cands){
+        let delta=(typeof rec.lastModified==='number'&&typeof item.file.lastModified==='number')?Math.abs(rec.lastModified-item.file.lastModified):0;
+        // If a whole folder was imported, prefer the candidate with the same path under the authorized root.
+        if(item.folderRoot){const preferred=item.innerPath||'';if(preferred&&(rec.rel===preferred||rec.rel.endsWith('/'+preferred)))delta-=1e12;}
+        if(delta<bestDelta){bestDelta=delta;best=rec;}
+      }
+      if(best){targets[i]={dir:best.dir,rel:best.rel,lastModified:best.lastModified};matched++;}
+    }
+    return {targets,matched};
+  }
+
+  /* ————— Input normalization ————— */
+  function normalizeRel(p){return String(p||'').replace(/\\/g,'/').replace(/^\/+/,'');}
+  function innerPathOf(item){
+    const rel=normalizeRel(item.relPath||item.file.name);
+    if(item.folderRoot&&rel.startsWith(item.folderRoot+'/'))return rel.slice(item.folderRoot.length+1);
+    return rel;
+  }
+  function itemsFromFileList(files,fromFolder){
+    const items=[],roots=new Set();let ignored=0;
+    for(const file of Array.from(files||[])){
+      const relPath=normalizeRel(file.webkitRelativePath||file.name);
+      const parts=relPath.split('/');
+      const folder=!!fromFolder&&parts.length>1;
+      if(folder){
+        roots.add(parts[0]);
+        if(!SUPPORTED.test(file.name)){ignored++;continue;}
+        items.push({file,relPath,folderRoot:parts[0],innerPath:parts.slice(1).join('/')});
+      }else items.push({file,relPath:parts[parts.length-1]||file.name,folderRoot:'',innerPath:file.name});
+    }
+    items.sort((a,b)=>a.relPath.localeCompare(b.relPath,'zh-Hans-CN',{numeric:true}));
+    return {items,info:{roots:[...roots],ignored,errors:0}};
+  }
+  function snapshotDrop(dataTransfer){
+    const entries=[];
+    try{
+      for(const item of Array.from(dataTransfer.items||[])){
+        if(item.kind!=='file'||typeof item.webkitGetAsEntry!=='function')continue;
+        try{const entry=item.webkitGetAsEntry();if(entry)entries.push(entry);}catch(err){}
+      }
+    }catch(err){}
+    return {entries,files:Array.from(dataTransfer.files||[])};
+  }
+  async function collectDropped(snapshot){
+    const items=[],roots=new Set(),info={roots,ignored:0,errors:0};
+    const readAll=reader=>new Promise((resolve,reject)=>reader.readEntries(resolve,reject));
+    let sinceYield=0;
+    function progress(){if(items.length&&items.length%4===0)showScanProgress('正在递归扫描文件夹… 已发现 '+items.length+' 首',items.length);}
+    async function walkDir(dirEntry,prefix,rootName){
+      let reader;try{reader=dirEntry.createReader();}catch(err){info.errors++;return;}
+      while(true){
+        let batch;try{batch=await readAll(reader);}catch(err){info.errors++;break;}
+        if(!batch.length)break;
+        batch.sort((a,b)=>String(a.name).localeCompare(String(b.name),'zh-Hans-CN',{numeric:true}));
+        for(const child of batch){
+          if(child.isDirectory){await walkDir(child,prefix+child.name+'/',rootName);}
+          else if(child.isFile){
+            if(!SUPPORTED.test(child.name)){info.ignored++;continue;}
+            try{
+              const file=await new Promise((resolve,reject)=>child.file(resolve,reject));
+              const rel=prefix+child.name;items.push({file,relPath:rel,folderRoot:rootName,innerPath:rel.slice(rootName.length+1)});progress();
+            }catch(err){info.errors++;}
+          }
+          if(++sinceYield>=12){sinceYield=0;await nextTick();}
+        }
+      }
+    }
+    for(const entry of snapshot.entries){
+      if(entry.isDirectory){roots.add(entry.name);await walkDir(entry,entry.name+'/',entry.name);}
+      else if(entry.isFile){
+        if(!SUPPORTED.test(entry.name)){info.ignored++;continue;}
+        try{
+          const file=await new Promise((resolve,reject)=>entry.file(resolve,reject));
+          items.push({file,relPath:entry.name,folderRoot:'',innerPath:entry.name});
+        }catch(err){info.errors++;}
+      }
+    }
+    items.sort((a,b)=>a.relPath.localeCompare(b.relPath,'zh-Hans-CN',{numeric:true}));
+    info.roots=[...roots];return {items,info};
+  }
+
+  /* ————— UI status helpers ————— */
+  let scanDepth=0;
+  function showScanProgress(label,found){
+    results.classList.add('on');batchProgress.hidden=true;
+    countEl.textContent=found>0?('已发现 '+found+' 首'):'正在扫描…';hintEl.textContent=label;
+  }
+  function hideScanInfo(){scanInfo.hidden=true;}
+  function showScanInfo(info,added,queued){
+    const roots=Array.from(info.roots||[]);const parts=[];
+    if(roots.length)parts.push('文件夹「'+roots.join('」「')+'」：找到 '+added+' 首可解密的音频');
+    else parts.push('找到 '+added+' 首可处理的音频');
+    if(info.ignored)parts.push('已忽略 '+info.ignored+' 个非目标文件');
+    if(info.errors)parts.push(info.errors+' 个条目读取失败');
+    if(added===0)parts.push('未发现 .ncm / .kgm / .kgma，未加入队列');
+    else if(queued&&queued!==added)parts.push('本次新加入 '+added+' 首');
+    scanInfoText.textContent=parts.join(' · ');scanInfo.className='scan-info'+(added===0?' warn':'');scanInfo.hidden=false;
+  }
+  function updateBatchProgress(){
+    const all=Array.from(jobs.values());
+    if(all.length>1){const finished=all.filter(j=>j.status==='done'||j.status==='error').length;batchProgress.hidden=false;batchProgress.textContent=(finished===all.length?'已处理 ':'处理中 ')+finished+' / '+all.length;}
+    else batchProgress.hidden=true;
+  }
+
+  /* ————— Job cards and worker dispatch ————— */
+  function iconSvg(){return '<svg viewBox="0 0 24 24" fill="none"><path d="M9 17V6.2l9-1.7v11" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><ellipse cx="6.7" cy="17" rx="2.5" ry="2" stroke="currentColor" stroke-width="1.6"/><ellipse cx="15.7" cy="15.3" rx="2.5" ry="2" stroke="currentColor" stroke-width="1.6"/></svg>';}
+  function makeJob(item,mode,target){
+    const file=item.file,id=++seq;totalFiles++;
+    const el=document.createElement('article');el.className='job active';el.dataset.id=id;
+    el.innerHTML='<div class="job-bar"></div><div class="job-inner">'+
+      '<div class="job-icon">'+iconSvg()+'</div>'+
+      '<div class="job-main"><p class="job-name"></p><div class="job-sub"></div><div class="job-status"><span class="spinner"></span><svg class="status-ico ok" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.6" stroke="currentColor" stroke-width="1.2"/><path d="m4.8 8.1 2.1 2.1 4.3-4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="status-ico bad" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.6" stroke="currentColor" stroke-width="1.2"/><path d="m5.5 5.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="status-text">等待处理…</span></div><div class="job-meta"></div><div class="job-result"><span>输出</span><code class="out-name"></code><span class="out-info"></span></div></div>'+
+      '<div class="job-actions"><button class="download" type="button"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0L5.2 7.3M8 10l2.8-2.7M3 11.8v1.3h10v-1.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>下载</span></button><button class="remove" type="button" title="移出列表" aria-label="移出列表"><svg viewBox="0 0 16 16" fill="none"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div></div>';
+    el.querySelector('.job-name').textContent=file.name;
+    const sub=el.querySelector('.job-sub');sub.append(span('',extOf(file.name)),span('dot',''),span('',fmtBytes(file.size)));
+    if(item.folderRoot){sub.append(span('dot',''),span('job-folder',(()=>{const p=innerPathOf(item).split('/');return p.length>1?p.slice(0,-1).join(' / '):item.folderRoot;})()));}
+    const job={id,file,item,el,status:'active',url:null,outName:'',mode,target:mode==='source'?target:null,dirSnapshot:mode==='folder'?outputDir:null,folderRoot:item.folderRoot||'',innerPath:innerPathOf(item),savedTo:null,savedRel:null};
+    el.querySelector('.remove').addEventListener('click',()=>removeJob(job));
+    el.querySelector('.download').addEventListener('click',()=>triggerDownload(job));
+    jobs.set(id,job);queueEl.appendChild(el);waiting.push(job);
+    countEl.textContent=totalFiles+' 个文件';updateBatchProgress();
+    return job;
+  }
+  function status(job,text,progress){
+    job.el.querySelector('.status-text').textContent=text;
+    if(typeof progress==='number')job.el.querySelector('.job-bar').style.width=(Math.max(0,Math.min(1,progress))*100).toFixed(2)+'%';
+  }
+  async function pump(){
+    if(active||!waiting.length||!worker)return;
+    active=waiting.shift();const job=active;status(job,'正在读取文件到本机内存…',.015);
+    try{
+      const buffer=await job.file.arrayBuffer();
+      if(active!==job)return;
+      status(job,'识别加密头与格式…',.035);
+      worker.postMessage({type:'decrypt',id:job.id,buffer},[buffer]);
+    }catch(err){finishError(job,'读取文件失败：'+err.message);}
+  }
+  function triggerDownload(job){
+    if(!job.url)return;
+    const a=document.createElement('a');a.href=job.url;a.download=job.outName;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
+    job.downloaded=true;
+  }
+  function addMeta(job,label,value,tag){
+    if(!value)return;const chip=span('meta-chip'+(tag?' tag':''),'');const b=document.createElement('b');b.textContent=value;chip.append(document.createTextNode(label+' '),b);job.el.querySelector('.job-meta').appendChild(chip);
+  }
+
+  /* ————— Destination writes (nested paths are relative to the authorized root) ————— */
+  const reservations=new WeakMap();
+  function reserveOutput(dir,rel,jobId){
+    let used=reservations.get(dir);if(!used){used=new Map();reservations.set(dir,used);}
+    const cut=rel.lastIndexOf('/'),dirPart=cut>=0?rel.slice(0,cut+1):'',fileName=rel.slice(cut+1),dot=fileName.lastIndexOf('.');
+    const base=dot>0?fileName.slice(0,dot):fileName,ext=dot>0?fileName.slice(dot):'';
+    let candidate=rel,n=2;while(used.has(candidate)&&used.get(candidate)!==jobId){candidate=dirPart+base+' ('+(n++)+')'+ext;}
+    used.set(candidate,jobId);return candidate;
+  }
+  function releaseOutput(dir,rel,jobId){const used=reservations.get(dir);if(used&&used.get(rel)===jobId)used.delete(rel);}
+  function relativeOutput(job,ext){
+    let rel;
+    if(job.mode==='source')rel=job.target?job.target.rel:job.outName;
+    else if(job.mode==='folder')rel=job.folderRoot?job.innerPath:job.outName;
+    else rel=job.outName;
+    rel=rel.replace(/\.[^./\\]+$/,'.'+ext).replace(/\\/g,'/').split('/').filter(s=>s&&s!=='.'&&s!=='..').join('/');
+    return rel||job.outName;
+  }
+  async function saveIntoDirectory(dir,rel,blob){
+    const parts=rel.split('/').filter(Boolean),name=parts.pop();if(!name)throw new Error('输出文件名为空');
+    let parent=dir;for(const seg of parts)parent=await parent.getDirectoryHandle(seg,{create:true});
+    const fileHandle=await parent.getFileHandle(name,{create:true});
+    const writable=await fileHandle.createWritable();
+    try{await writable.write(blob);await writable.close();}catch(err){try{await writable.abort();}catch(e){}throw err;}
+    return rel;
+  }
+  function sourceMissText(){
+    if(sourceIssue==='unsupported')return '当前打开方式不支持文件夹写入，已回退浏览器下载';
+    if(sourceIssue==='cancel')return '未完成原文件夹授权，已回退浏览器下载';
+    if(sourceIssue==='blocked')return '浏览器未允许自动授权，已回退浏览器下载；可点「授权原文件夹」后重试';
+    return '未在已授权文件夹中匹配到原文件，已回退浏览器下载';
+  }
+
+  async function finishDone(job,msg){
+    const ext=msg.extension||msg.format||'bin',mime=ext==='flac'?'audio/flac':ext==='mp3'?'audio/mpeg':'application/octet-stream';
+    const blob=new Blob([msg.audio],{type:mime});job.url=URL.createObjectURL(blob);job.blob=blob;
+    const stem=(job.file.name.replace(/\.[^.]+$/,'')||job.file.name).replace(/[\\/:*?"<>|]/g,'_');
+    job.outName=stem+'.'+ext;job.status='done';
+    job.el.classList.remove('active');job.el.classList.add('done');
+    const kind=msg.kind||'kgm-kgm';if(kind==='kgm-vpr')job.el.classList.add('vpr');if(kind==='ncm')job.el.classList.add('ncm');
+    job.el.querySelector('.job-icon').innerHTML='';job.el.querySelector('.job-icon').textContent=msg.label||'KGM';
+    const elapsed=Number(msg.elapsed||0);
+    status(job,'解密完成 · 用时 '+(elapsed<0.01?'< 0.01':elapsed.toFixed(2))+' 秒',1);
+    const sub=job.el.querySelector('.job-sub');sub.textContent='';
+    const outFmt=(ext||'bin').toUpperCase();sub.append(span('',outFmt+' 明文'),span('dot',''),span('',fmtBytes(msg.audio.byteLength)),span('dot',''),span('',msg.label+' 路径'));
+    if(job.folderRoot){const p=job.innerPath.split('/');sub.append(span('dot',''),span('job-folder',p.length>1?p.slice(0,-1).join(' / '):job.folderRoot));}
+    const m=msg.meta||{};
+    if(m.title)addMeta(job,'曲名',m.title,true);
+    if(m.artist)addMeta(job,'艺人',m.artist,true);
+    if(m.album)addMeta(job,'专辑',m.album,true);
+    if(m.albumArtist)addMeta(job,'专辑艺人',m.albumArtist,true);
+    if(m.date)addMeta(job,'日期',m.date,false);
+    const dur=fmtDuration(m.duration);if(dur)addMeta(job,'时长',dur,false);
+    if(m.sampleRate)addMeta(job,'规格',(m.sampleRate/1000).toFixed(m.sampleRate%1000?1:0)+' kHz · '+m.bits+' bit · '+m.channels+' 声道',false);
+    if(m.coverEmbedded){const coverType=(m.coverMime||'image/jpeg')==='image/png'?'PNG':((m.coverMime||'').includes('webp')?'WebP':'JPEG');addMeta(job,'封面',coverType+(m.coverBytes?' · '+fmtBytes(m.coverBytes):'')+' · 已内嵌',true);}
+    else if(kind!=='ncm')addMeta(job,'封面','原文件未内嵌',false);
+    if(kind==='ncm'&&m.tagsEmbedded)addMeta(job,'元数据','完整写入'+(m.coverEmbedded?' · 含封面':''),true);
+    if(msg.nativeName&&msg.nativeName!==job.outName)addMeta(job,'原生命名',msg.nativeName,false);
+    job.el.querySelector('.out-name').textContent=job.outName;
+    let info=outFmt+' · '+fmtBytes(blob.size);
+    try{if(window.crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',msg.audio);info+=' · SHA-256 '+hexOf(h)+'…';}}catch(e){}
+    job.el.querySelector('.out-info').textContent=info;job.el.querySelector('.download span').textContent='下载 '+outFmt;
+
+    // Destination is fixed per job at enqueue time so changing the radio mid-batch cannot scatter a batch.
+    let dir=null;if(job.mode==='folder')dir=job.dirSnapshot||outputDir;else if(job.mode==='source')dir=job.target?job.target.dir:null;
+    if(dir){
+      let reservedRel=null;
+      try{
+        let rel=relativeOutput(job,ext);rel=reserveOutput(dir,rel,job.id);reservedRel=rel;
+        await saveIntoDirectory(dir,rel,blob);job.savedTo=dir.name;job.savedRel=rel;
+        job.el.querySelector('.out-name').textContent=rel;
+        status(job,'解密完成 · 用时 '+(elapsed<0.01?'< 0.01':elapsed.toFixed(2))+' 秒 · 已写入「'+rel+'」',1);
+        addMeta(job,'已写入',dir.name+' / '+rel,true);
+        job.el.querySelector('.download span').textContent='另存 '+outFmt;
+        hintEl.textContent='已写入「'+dir.name+' / '+rel+'」；仍可点击卡片上的按钮另存一份';
+      }catch(err){
+        if(reservedRel)releaseOutput(dir,reservedRel,job.id);
+        status(job,'已解密，但写入文件夹失败：'+((err&&err.message)||err),1);
+        addMeta(job,'写入失败',String((err&&err.message)||err),false);hintEl.textContent='写入失败，可点击下载按钮改为保存到浏览器下载目录';
+        if(auto.checked)triggerDownload(job);
+      }
+    }else if(auto.checked){
+      triggerDownload(job);
+      if(job.mode==='source'){hintEl.textContent=sourceMissText();addMeta(job,'保存位置',sourceMissText().replace('，已回退浏览器下载','').replace('；可点「授权原文件夹」后重试','')+' · 已回退浏览器下载',false);}
+      else if(job.mode==='folder'&&!dir){hintEl.textContent='尚未选择保存文件夹，已回退到浏览器下载目录';addMeta(job,'保存位置','未选文件夹 · 已回退浏览器下载',false);}
+      else hintEl.textContent='已自动下载；若浏览器拦截，可点击结果卡片上的下载按钮';
+    }
+    updateBatchProgress();active=null;pump();
+  }
+  function finishError(job,message){
+    job.status='error';job.el.classList.remove('active');job.el.classList.add('error');
+    job.el.querySelector('.job-icon').innerHTML='';job.el.querySelector('.job-icon').textContent='ERR';status(job,message,1);
+    updateBatchProgress();active=null;pump();
+  }
+  function removeJob(job){
+    if(job.url)URL.revokeObjectURL(job.url);job.el.remove();jobs.delete(job.id);totalFiles=Math.max(0,totalFiles-1);
+    countEl.textContent=totalFiles+' 个文件';updateBatchProgress();
+    if(!totalFiles&&scanInfo.hidden){results.classList.remove('on');hintEl.textContent='解密完成后点击右侧按钮保存';}
+  }
+  if(worker){
+    worker.onmessage=ev=>{
+      const msg=ev.data,job=jobs.get(msg.id);if(!job||active!==job)return;
+      if(msg.type==='progress'){status(job,msg.stage+'…',msg.progress);}
+      else if(msg.type==='done'){finishDone(job,msg).catch(err=>finishError(job,'整理输出失败：'+(err&&err.message||err)));}
+      else if(msg.type==='error'){finishError(job,msg.message);}
+    };
+    worker.onerror=ev=>{if(active)finishError(active,'解密线程异常：'+(ev.message||'未知错误'));};
+  }
+
+  /* ————— Ingestion: scan → authorize/match → enqueue in responsive chunks ————— */
+  async function processInputs(items,info,opts={}){
+    const mode=currentMode();let grantPromise=opts.grantPromise||null;
+    if(opts.kind==='folder')showScanProgress('正在整理文件夹并识别授权…',items.length);
+    else if(mode==='source'&&grantPromise){results.classList.add('on');hintEl.textContent='正在识别原文件夹授权…';}
+    try{
+      await restorePromise;
+      if(opts.kind==='folder'&&!opts.fromScan)showScanInfo(info,items.length,false); // updated with the final count below
+      let targets=null;
+      if(mode==='folder'&&outputDir){const perm=await writePermission(outputDir);if(perm!=='granted'){/* finishDone reports the write failure and falls back */}}
+      if(mode==='source'){
+        if(!sourceDirs.length&&!grantPromise&&!opts.noAutoGrant)grantPromise=tryAutoSourceGrant();
+        // If the picker was opened synchronously on drop, let it finish while we index remembered folders.
+        let result=await resolveSourceTargets(items);
+        if(result.matched<items.length&&!grantPromise&&dirWriteAvailable())grantPromise=tryAutoSourceGrant();
+        if(grantPromise){await grantPromise;result=await resolveSourceTargets(items);}
+        targets=result.targets || new Array(items.length).fill(null);
+        if(result.matched===items.length)sourceIssue='';else if(!sourceIssue)sourceIssue=sourceDirs.length?'not-found':'';
+      }
+      const queuedBefore=totalFiles;let added=0;
+      for(let i=0;i<items.length;i+=24){
+        const end=Math.min(items.length,i+24);
+        for(let k=i;k<end;k++){makeJob(items[k],mode,mode==='source'?(targets?targets[k]:null):null);added++;}
+        if(end<items.length)await nextTick();
+      }
+      if(opts.kind==='folder'){showScanInfo(info,added,true);hintEl.textContent=added?('文件夹扫描完成 · 已加入 '+added+' 首 · 队列共 '+totalFiles+' 个文件'):'未找到可解密的音频，支持 .ncm / .kgm / .kgma';}
+      else{
+        hideScanInfo();
+        if(mode==='source'&&added&&targets&&targets.every(Boolean))hintEl.textContent='已自动识别原文件夹并获授权 · 成品将写回原目录';
+        else hintEl.textContent=idleHint();
+      }
+      results.classList.add('on');countEl.textContent=totalFiles+' 个文件';updateBatchProgress();
+      if(totalFiles===1&&added===1&&queuedBefore===0)setTimeout(()=>{const first=queueEl.querySelector('.job');if(first)first.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});},120);
+      pump();
+    }catch(err){
+      if(active===null&&!waiting.length)hintEl.textContent='处理输入失败：'+((err&&err.message)||err);
+      else console.error(err);
+    }
+  }
+  let ingestChain=Promise.resolve();
+  function scheduleIngest(task){ingestChain=ingestChain.then(task,task).catch(err=>{console.error(err);hintEl.textContent='处理输入失败：'+((err&&err.message)||err);});}
+
+  /* ————— Event wiring ————— */
+  dirButton.addEventListener('click',()=>chooseDirectory(currentMode()==='source'?'source':'folder'));
+  document.querySelectorAll('input[name="saveMode"]').forEach(r=>r.addEventListener('change',updateSaveUI));
+  picker.addEventListener('click',e=>{e.stopPropagation();input.click();});
+  folderPicker.addEventListener('click',e=>{e.stopPropagation();folderInput.click();});
+  drop.addEventListener('click',()=>input.click());
+  drop.addEventListener('keydown',e=>{if(e.target!==drop)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
+  input.addEventListener('change',()=>{
+    const files=Array.from(input.files||[]);input.value='';if(!files.length)return;
+    const grant=(restoreDone&&currentMode()==='source'&&!sourceDirs.length)?tryAutoSourceGrant():null;
+    scheduleIngest(()=>processInputs(itemsFromFileList(files,false).items,{roots:[],ignored:0,errors:0},{grantPromise:grant}));
+  });
+  folderInput.addEventListener('change',()=>{
+    const files=Array.from(folderInput.files||[]);folderInput.value='';if(!files.length)return;
+    const parsed=itemsFromFileList(files,true);
+    const grant=(restoreDone&&currentMode()==='source'&&!sourceDirs.length)?tryAutoSourceGrant():null;
+    scheduleIngest(()=>processInputs(parsed.items,parsed.info,{kind:'folder',grantPromise:grant}));
+  });
+
+  // Whole-window drag & drop. Entries are captured synchronously; directory traversal is asynchronous.
+  let dragDepth=0;
+  const hasFiles=e=>e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files');
+  const clearDrag=()=>{dragDepth=0;drop.classList.remove('dragging');document.body.classList.remove('global-drag');};
+  window.addEventListener('dragenter',e=>{if(!hasFiles(e))return;e.preventDefault();dragDepth++;drop.classList.add('dragging');document.body.classList.add('global-drag');});
+  window.addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';});
+  window.addEventListener('dragleave',e=>{if(!hasFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)clearDrag();});
+  window.addEventListener('drop',e=>{
+    if(!e.dataTransfer)return;e.preventDefault();clearDrag();
+    const snapshot=snapshotDrop(e.dataTransfer);if(!snapshot.entries.length&&!snapshot.files.length)return;
+    // Open the one-time picker while the drop gesture is active. Already-authorized folders never prompt again.
+    const grant=(restoreDone&&currentMode()==='source'&&!sourceDirs.length)?tryAutoSourceGrant():null;
+    scheduleIngest(async()=>{
+      let items,info;
+      if(snapshot.entries.length){
+        showScanProgress('正在递归扫描拖入的文件夹…',0);
+        const parsed=await collectDropped(snapshot);items=parsed.items;info=parsed.info;
+        await processInputs(items,info,{kind:'folder',fromScan:true,grantPromise:grant});
+      }else{
+        const parsed=itemsFromFileList(snapshot.files,false);items=parsed.items;info={roots:[],ignored:0,errors:0};
+        await processInputs(items,info,{grantPromise:grant});
+      }
+    });
+  });
+
+  // Restore remembered handles asynchronously; first paint stays immediate.
+  updateSaveUI();
+})();
+</script>
+</body>
+</html>

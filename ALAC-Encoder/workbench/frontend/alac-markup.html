@@ -1,0 +1,167 @@
+<!-- ══════════ 左侧中部：流光模式切换 ══════════ -->
+<button class="wb-mode-switch" id="wbModeSwitch" type="button" aria-label="切换到 ALAC 无损转换" aria-pressed="false" title="切换到 ALAC 无损转换">
+  <span class="wb-sw-icon wb-sw-icon-note" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none"><path d="M25 44V18.5c0-1.1.8-2 1.8-2.2l21-4.6c1.4-.3 2.7.7 2.7 2.1V39" stroke="currentColor" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="18.2" cy="44.6" rx="8.2" ry="6.3" transform="rotate(-14 18.2 44.6)" fill="currentColor"/><ellipse cx="43.8" cy="39.4" rx="8.2" ry="6.3" transform="rotate(-14 43.8 39.4)" fill="currentColor"/></svg>
+  </span>
+  <span class="wb-sw-icon wb-sw-icon-unlock" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.6" width="14" height="10.4" rx="3.2" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.6V7.9a4 4 0 0 1 7.7-1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15.8" r="1.45" fill="currentColor"/></svg>
+  </span>
+  <span class="wb-sw-text wb-sw-text-alac" aria-hidden="true">ALAC</span>
+  <span class="wb-sw-text wb-sw-text-decrypt" aria-hidden="true">解密</span>
+  <span class="wb-sw-spark" aria-hidden="true"></span>
+</button>
+
+<!-- ══════════ ALAC 无损转换工作台 · 红白 Apple 风 ══════════ -->
+<div class="alac-app" id="alacApp" hidden>
+  <div class="alac-shell">
+    <header class="alac-top">
+      <div class="alac-brand">
+        <span class="alac-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none"><path d="M25 44V18.5c0-1.1.8-2 1.8-2.2l21-4.6c1.4-.3 2.7.7 2.7 2.1V39" stroke="currentColor" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="18.2" cy="44.6" rx="8.2" ry="6.3" transform="rotate(-14 18.2 44.6)" fill="currentColor"/><ellipse cx="43.8" cy="39.4" rx="8.2" ry="6.3" transform="rotate(-14 43.8 39.4)" fill="currentColor"/></svg>
+        </span>
+        <div>
+          <div class="alac-brand-name">音乐工作台</div>
+          <div class="alac-brand-sub">ALAC LOSSLESS STUDIO</div>
+        </div>
+      </div>
+      <div class="alac-top-right">
+        <button class="alac-engine-pill" id="alacEnginePill" type="button" data-state="loading" title="点击重新检测本地引擎">
+          <i></i><span id="alacEngineText">正在检测本地引擎…</span>
+        </button>
+        <span class="alac-privacy">仅在本机处理 · 不上传云端</span>
+      </div>
+    </header>
+
+    <div class="alac-hero">
+      <div class="alac-eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 17V7.4l8-1.5v9.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="7.2" cy="17.1" rx="2.7" ry="2.1" fill="currentColor"/><ellipse cx="15.2" cy="15.7" rx="2.7" ry="2.1" fill="currentColor"/></svg>
+        Apple Lossless · ALAC
+      </div>
+      <h1>无损，<span class="alac-red">原汁原味。</span></h1>
+      <p>把喜欢的音乐转成 Apple Lossless。封面、歌词与每一项标签完整保留；600×600 及以上的封面统一整理为不超过 300 KB 的 600×600 JPEG，小封面原封不动。</p>
+      <div class="alac-chips">
+        <span>ALAC 真正无损</span>
+        <span>封面智能压缩</span>
+        <span>元数据完整随行</span>
+        <span>本机离线转换</span>
+      </div>
+    </div>
+
+    <section class="alac-drop" id="alacDrop" tabindex="0" role="button" aria-label="选择、拖入音频文件或文件夹开始 ALAC 转换">
+      <div class="alac-drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none"><path d="M25 44V18.5c0-1.1.8-2 1.8-2.2l21-4.6c1.4-.3 2.7.7 2.7 2.1V39" stroke="currentColor" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="18.2" cy="44.6" rx="8.2" ry="6.3" transform="rotate(-14 18.2 44.6)" fill="currentColor"/><ellipse cx="43.8" cy="39.4" rx="8.2" ry="6.3" transform="rotate(-14 43.8 39.4)" fill="currentColor"/></svg>
+      </div>
+      <h2>把音乐拖到这里</h2>
+      <p>从 FLAC、WAV、AIFF 到 MP3、AAC——<strong>转成 Apple Lossless（ALAC）</strong>，放进任何一台苹果设备都能原味播放。</p>
+      <div class="alac-pick-row">
+        <button class="alac-btn alac-btn-primary" id="alacPickFiles" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.2v9.2m0 0L6.6 9M10 12.4l3.4-3.4M3.6 14.7v1.1a1.2 1.2 0 0 0 1.2 1.2h10.4a1.2 1.2 0 0 0 1.2-1.2v-1.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          选择音频文件
+        </button>
+        <button class="alac-btn alac-btn-ghost" id="alacPickFolder" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.6 6.1h5l1.6 2h8.2v6.8a1.3 1.3 0 0 1-1.3 1.3H3.9a1.3 1.3 0 0 1-1.3-1.3V6.1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.6 7.9V5a1.1 1.1 0 0 1 1.1-1.1h3.4l1.6 2.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 10.4v3.8m-1.9-1.9h3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          选择整个文件夹
+        </button>
+      </div>
+      <div class="alac-formats">
+        <span class="red">FLAC</span><span>WAV</span><span>AIFF</span><span>ALAC</span><span>M4A</span><span>MP3</span><span>AAC</span><span>OGG</span><span>OPUS</span><span>APE</span><span>WV</span><span>WMA</span>
+      </div>
+      <p class="alac-drop-foot">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="6.8" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5.4 7V5.4a2.6 2.6 0 1 1 5.2 0V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        可拖入文件或整个文件夹 · 仅在本机转换 · 不覆盖原文件
+      </p>
+      <input id="alacFileInput" type="file" accept=".flac,.wav,.wave,.aif,.aiff,.aifc,.m4a,.m4b,.mp4,.mp3,.aac,.ogg,.oga,.opus,.ape,.wv,.wma,.ac3,.dts,.dsf,.dff,.mka,.caf,.tta,.tak,.m4r,audio/*" multiple hidden>
+      <input id="alacFolderInput" type="file" webkitdirectory directory multiple hidden>
+    </section>
+
+    <section class="alac-options" aria-label="输出位置与封面策略">
+      <div class="alac-opt-left">
+        <div class="alac-opt-title">
+          <strong>输出位置</strong>
+          <span class="alac-dir-status" id="alacDirStatus">浏览器下载</span>
+        </div>
+        <div class="alac-segment" role="radiogroup" aria-label="ALAC 输出位置">
+          <label class="alac-seg-opt"><input type="radio" name="alacSaveMode" value="download" checked><span>浏览器下载</span></label>
+          <label class="alac-seg-opt"><input type="radio" name="alacSaveMode" value="folder"><span>自选文件夹</span></label>
+          <label class="alac-seg-opt"><input type="radio" name="alacSaveMode" value="source"><span>原文件所在文件夹</span></label>
+        </div>
+        <div class="alac-auto-row">
+          <div class="alac-auto-copy">
+            <label class="alac-auto-label" for="alacAutoSave">转换完成后自动保存</label>
+            <small>开启后无需再点按钮：下载模式自动交给浏览器保存，文件夹模式自动写入目录。</small>
+          </div>
+          <label class="alac-switch" title="转换完成后自动保存">
+            <input id="alacAutoSave" type="checkbox" role="switch" aria-label="转换完成后自动保存" checked>
+            <span class="alac-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="alac-auto-row alac-advanced-row" id="alacAdvancedRow">
+          <div class="alac-auto-copy">
+            <label class="alac-auto-label" for="alacAllowLossy">高级：允许有损源转为 ALAC</label>
+            <small>仅统一格式；MP3/AAC 等不会因此提升音质。关闭时 MP3 等保持原格式，只按 600×600 / ≤300 KB 规则整理封面。</small>
+          </div>
+          <label class="alac-switch" title="高级：允许有损源转为 ALAC">
+            <input id="alacAllowLossy" type="checkbox" role="switch" aria-label="高级：允许有损源转为 ALAC">
+            <span class="alac-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="alac-dir-row">
+          <button class="alac-dir-btn" id="alacDirButton" type="button" hidden>
+            <svg viewBox="0 0 14 14" fill="none" width="13" height="13" aria-hidden="true"><path d="M1.5 4h4l1.2 1.6h5.8v5.2a.9.9 0 0 1-.9.9H2.4a.9.9 0 0 1-.9-.9V4Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            <span id="alacDirButtonText">选择输出文件夹</span>
+          </button>
+        </div>
+        <div class="alac-save-note" id="alacSaveNote"></div>
+      </div>
+      <div class="alac-policy" aria-label="封面自动处理策略">
+        <div class="alac-policy-item">
+          <span class="alac-policy-icon"><svg viewBox="0 0 16 16" fill="none"><path d="m3.2 8.3 3.1 3.1 6.5-6.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><b>封面不足 600×600 · 原样保留</b><small>尺寸、格式与原始字节完全不动，不重新编码，也不限制体积。</small></div>
+        </div>
+        <div class="alac-policy-item">
+          <span class="alac-policy-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="2.2" y="3" width="11.6" height="10" rx="2.2" stroke="currentColor" stroke-width="1.35"/><circle cx="6" cy="6.5" r="1.1" fill="currentColor"/><path d="m3.4 11.4 3.1-2.8 2.1 1.8 1.6-1.4 2.5 2.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><b>封面 ≥600×600 · 整理为 600×600 JPEG</b><small>大图按比例缩放或居中裁切到 600×600；正好 600×600 的 JPEG 若 ≤300 KB 也原样保留。</small></div>
+        </div>
+        <div class="alac-policy-item">
+          <span class="alac-policy-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M2.6 4.2h6.2M2.6 8h10.8M6.4 11.8h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.2" cy="4.2" r="1.45" fill="currentColor"/><circle cx="4.8" cy="11.8" r="1.45" fill="currentColor"/></svg></span>
+          <div><b>体积上限 300 KB · 只选画质档</b><small>分辨率固定 600×600，以实际编码体积为准二分 JPEG 质量档，取不超限的最高画质。</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="alac-results" id="alacResults" aria-live="polite">
+      <div class="alac-results-head">
+        <div class="alac-results-title">
+          <h2>转换队列</h2>
+          <span class="alac-count" id="alacCount">0 个文件</span>
+          <span class="alac-batch" id="alacBatch"></span>
+        </div>
+        <button class="alac-clear" id="alacClear" type="button">清除已完成</button>
+      </div>
+      <div class="alac-queue" id="alacQueue"></div>
+    </section>
+
+    <div class="alac-features">
+      <div class="alac-feature">
+        <span class="alac-feature-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 10h2.2l1.6-4.2 2.7 8.4 2-6 1.2 1.8H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <b>无损，听得出来</b>
+        <p>ALAC 原生无损编码，保留源音频的采样率、声道与位深；转换后自动做 PCM 哈希校验。</p>
+      </div>
+      <div class="alac-feature">
+        <span class="alac-feature-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="2.8" y="3.6" width="14.4" height="12.8" rx="3" stroke="currentColor" stroke-width="1.6"/><circle cx="7.3" cy="8" r="1.4" fill="currentColor"/><path d="m4.3 14.4 3.9-3.6 2.6 2.2 2.1-1.8 3.1 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <b>唱片封面，不将就</b>
+        <p>小于 600×600 的封面原封不动；600×600 及以上的统一整理为 600×600 JPEG，体积不超过 300 KB。</p>
+      </div>
+      <div class="alac-feature">
+        <span class="alac-feature-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.2 16 4.6v4.6c0 3.7-2.4 6.7-6 8.3-3.6-1.6-6-4.6-6-8.3V4.6L10 2.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m7.1 9.8 2 2 3.8-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <b>只在本机，安心</b>
+        <p>界面离线可用，ALAC 转换由本机 FFmpeg 9.1 full 完成，文件只在本机回环地址流转，不上传云端。</p>
+      </div>
+    </div>
+
+    <div class="alac-footer">
+      所有转换均在本机完成 · <code>NO CLOUD · NO TRACKING</code><br>
+      日常使用请双击工作区根目录的「启动音乐工作台.cmd」；直接打开本页时原解密功能仍可离线使用。
+    </div>
+  </div>
+</div>

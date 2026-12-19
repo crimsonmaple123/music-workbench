@@ -1,0 +1,46 @@
+# Dependencies and caches
+node_modules/
+.pnpm-store/
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+*.bak
+
+# FFmpeg downloaded locally by setup-ffmpeg.ps1 (never commit)
+ALAC-Encoder/libs/ffmpeg.exe
+ALAC-Encoder/libs/ffprobe.exe
+ALAC-Encoder/libs/ffplay.exe
+ALAC-Encoder/libs/FFMPEG_LICENSE.txt
+ALAC-Encoder/libs/.ffmpeg-download-*/
+
+# Generated / test output and local release artifacts
+dist/
+cover-test-output*/
+修复输出_*/
+*.download
+
+# Never commit real music, encrypted samples or personal libraries
+*.mp3
+*.flac
+*.wav
+*.aiff
+*.aif
+*.ape
+*.wv
+*.m4a
+*.aac
+*.ogg
+*.opus
+*.wma
+*.ncm
+*.kgm
+*.kgma
+*.vpr
+*.pcm
+
+# OS/editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
