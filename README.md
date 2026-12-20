@@ -4,6 +4,10 @@ Windows 本地优先的三合一音乐桌面工作台：**音乐解密**、**ALA
 
 v2 在原有 ALAC / 解密能力之上增加原生桌面外壳与全新封面获取页；原来的两个 HTML 工作台原样保留，既是新 GUI 的页面引擎，也可以继续单独使用。
 
+![原音乐解密界面与新侧栏融合，青绿色光雾对应音乐解密主题](docs/screenshots/v2/04_hover_decrypt_teal_wind.jpg)
+
+![原 ALAC 红白界面，红色光雾对应 ALAC 主题](docs/screenshots/v2/05_hover_alac_red_wind.jpg)
+
 ![默认状态：侧栏自动隐藏，整个窗口是一张浅蓝画布](docs/screenshots/v2/01_cover_default_rail_hidden.jpg)
 
 ## v2 亮点
@@ -56,10 +60,6 @@ python .\gui\app.py --debug
 | 封面获取 | 新写的浅蓝主题 Web UI；REST 调用仓库内 `gui/engines/cover/cover_core.py` |
 | 音乐解密 | 原深色 HTML 页面原样运行；保留 NCM / KGM / KGMA / VPR 等原支持范围、拖放、批量进度、输出选项 |
 | ALAC 转换 | 原红白 Apple 风格页面原样运行；继续由原 `ALAC-Encoder/workbench/server.mjs`、`alac-core.mjs` 与 FFmpeg 提供能力 |
-
-![原音乐解密界面与新侧栏融合，青绿色光雾对应音乐解密主题](docs/screenshots/v2/04_hover_decrypt_teal_wind.jpg)
-
-![原 ALAC 红白界面，红色光雾对应 ALAC 主题](docs/screenshots/v2/05_hover_alac_red_wind.jpg)
 
 ## 2. 侧栏交互
 
