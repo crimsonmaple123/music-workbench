@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>音乐工作台 · GUI</title>
+  <link rel="stylesheet" href="/shell.css">
+</head>
+<body data-page="cover">
+  <div class="shell">
+    <div class="rail-edge" id="railEdge" aria-hidden="true" title="移到屏幕左侧边缘展开导航"></div>
+    <aside class="rail" aria-label="工作台导航" aria-hidden="true">
+      <div class="brand" title="音乐工作台">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none">
+            <path d="M9 18V6.4l10-2v11.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="6.7" cy="18" rx="2.3" ry="1.9" fill="currentColor"/>
+            <ellipse cx="16.7" cy="15.6" rx="2.3" ry="1.9" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-word">MUSIC</span>
+        <span class="brand-sub">DESKTOP</span>
+      </div>
+
+      <nav class="nav" role="tablist" aria-orientation="vertical">
+        <button class="nav-item" type="button" role="tab" data-page="decrypt" aria-selected="false" title="原音乐解密工作台">
+          <span class="nav-label">音乐解密</span>
+        </button>
+        <button class="nav-item" type="button" role="tab" data-page="alac" aria-selected="false" title="原 ALAC 无损转换工作台">
+          <span class="nav-label">ALAC 转换</span>
+        </button>
+        <button class="nav-item active" type="button" role="tab" data-page="cover" aria-selected="true" title="新增封面获取">
+          <span class="nav-label">封面获取</span>
+        </button>
+      </nav>
+
+      <div class="rail-foot">
+        <span class="rail-dot"></span>
+        <span>LOCAL</span>
+        <small>v2</small>
+      </div>
+    </aside>
+
+    <main class="stage" id="stage">
+      <section class="page loading" data-page="cover" id="page-cover" aria-label="封面获取">
+        <iframe class="page-frame" title="封面获取" data-src="/cover/" allow="clipboard-write"></iframe>
+        <div class="page-loader"><span class="loader-ring"></span><span>正在准备封面获取…</span></div>
+      </section>
+      <section class="page" data-page="decrypt" id="page-decrypt" aria-label="音乐解密">
+        <div class="page-waiting"><span class="loader-ring"></span><span>首次切换到音乐解密时加载原页面…</span></div>
+      </section>
+      <section class="page" data-page="alac" id="page-alac" aria-label="ALAC 转换">
+        <div class="page-waiting"><span class="loader-ring"></span><span>首次切换到 ALAC 转换时加载原页面…</span></div>
+      </section>
+    </main>
+  </div>
+  <script src="/shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "decrypt_embed.html": {
+    "source": "音乐平台加密音频转换工具\\音乐解密工作台.html",
+    "source_sha256": "fa18c5f64e3bbbf68afbceb1f12966c60103ecb3e9e84b6b83b606c551816398",
+    "derived_sha256": "6b04fbe73f7bd589a9c1d0b714280c4bae75d52d2ac87e4c7e3f33e438c84e13",
+    "derived_bytes": 179091,
+    "override": "only hides .wb-mode-switch for embedding; scripts/styles/markup unchanged"
+  },
+  "alac_embed.html": {
+    "source": "音乐工作台.html",
+    "source_sha256": "99f6dd40f1313983aadcdfc3316a6d98fe99f4a084f4a18ccf8ecf85826b6805",
+    "derived_sha256": "07ecffba604a1b95eacbbed9abb1f1326f7ab4b0f4683c5458a20659e086fa04",
+    "derived_bytes": 179109,
+    "override": "only hides .wb-mode-switch for embedding; scripts/styles/markup unchanged"
+  }
+}

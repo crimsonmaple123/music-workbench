@@ -1,0 +1,3077 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>音乐解密工作台 · 拖拽即解锁</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235ce8cf'/%3E%3Cpath d='M13 22V9l11-2v12' fill='none' stroke='%2306201d' stroke-width='2.3' stroke-linejoin='round'/%3E%3Cellipse cx='10.3' cy='22' rx='3' ry='2.4' fill='%2306201d'/%3E%3Cellipse cx='21.3' cy='19' rx='3' ry='2.4' fill='%2306201d'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#06101a;--bg2:#091725;--panel:#0d1d2c;--panel2:#112638;
+  --line:rgba(152,211,218,.16);--line2:rgba(152,211,218,.28);
+  --ink:#eef7f5;--muted:#94adb4;--dim:#627e8a;
+  --mint:#5ce8cf;--mint2:#a6faeb;--amber:#ffb85c;--pink:#ff7da3;--red:#ff7386;--blue:#7ab8ff;
+  --mono:"Cascadia Code","SFMono-Regular",Consolas,monospace;
+  --sans:"Bahnschrift","Segoe UI Variable Display","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:
+  radial-gradient(900px 580px at 78% -5%,rgba(45,196,190,.15),transparent 68%),
+  radial-gradient(700px 500px at 5% 45%,rgba(255,184,92,.06),transparent 68%),var(--bg);
+  color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.3;
+  background-image:linear-gradient(rgba(116,184,193,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(116,184,193,.1) 1px,transparent 1px);
+  background-size:54px 54px;mask-image:radial-gradient(ellipse 80% 70% at 50% 20%,#000 15%,transparent 82%)}
+button{font-family:inherit}
+::selection{background:rgba(92,232,207,.28)}
+.wrap{width:min(1020px,calc(100% - 40px));margin:0 auto;position:relative;z-index:1}
+/* topbar */
+.topbar{height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.brand{display:flex;align-items:center;gap:11px;font-weight:700;font-size:15px;letter-spacing:.04em;white-space:nowrap}
+.mark{width:33px;height:33px;border-radius:10px;display:grid;place-items:center;border:1px solid rgba(92,232,207,.45);background:rgba(92,232,207,.09);color:var(--mint);box-shadow:inset 0 0 14px rgba(92,232,207,.08)}
+.mark svg{width:19px;height:19px}
+.brand small{display:block;font:500 9px var(--mono);letter-spacing:.15em;color:var(--mint);line-height:1.25}
+.secure-pill{display:inline-flex;align-items:center;gap:7px;font:500 11px var(--mono);color:#b5d2d4;border:1px solid var(--line);border-radius:999px;padding:6px 11px;background:rgba(10,25,39,.55);white-space:nowrap}
+.secure-pill i{width:6px;height:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 9px var(--mint)}
+/* hero */
+main{padding:34px 0 55px}
+.hero-head{text-align:center;max-width:920px;margin:0 auto 31px}
+.kicker{display:inline-flex;align-items:center;gap:9px;color:var(--mint);font:600 11px var(--mono);letter-spacing:.16em;margin-bottom:15px}
+.kicker::before,.kicker::after{content:"";width:24px;height:1px;background:linear-gradient(90deg,transparent,var(--mint))}
+.kicker::after{transform:scaleX(-1)}
+h1{margin:0 0 14px;font-size:clamp(36px,5vw,62px);line-height:1.14;letter-spacing:-.035em;font-weight:750;text-wrap:balance}
+.grad{background:linear-gradient(100deg,var(--mint) 0%,#bdf9e9 48%,var(--amber) 118%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:0 auto;max-width:570px;color:#abc2c8;font-size:16px;line-height:1.85}
+.sub strong{color:#e8f4f2;font-weight:600}
+.options{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;margin-top:20px;font-size:12px;color:var(--muted)}
+.check{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.check input{position:absolute;opacity:0;pointer-events:none}
+.box{width:17px;height:17px;border-radius:5px;border:1px solid rgba(144,200,207,.34);background:rgba(8,22,35,.75);display:grid;place-items:center;transition:.18s}
+.box svg{width:11px;height:11px;opacity:0;transform:scale(.5);transition:.18s}
+.check input:checked+.box{background:var(--mint);border-color:var(--mint)}
+.check input:checked+.box svg{opacity:1;transform:none}
+.check input:focus-visible+.box{outline:2px solid var(--mint);outline-offset:3px}
+.fmt-mini{display:inline-flex;gap:6px;align-items:center;color:var(--dim);font:500 10px var(--mono)}
+.fmt-mini b{font-weight:600;padding:2px 6px;border:1px solid var(--line);border-radius:5px;color:#b1ccd1;letter-spacing:.04em}
+[hidden]{display:none!important}
+/* save destination */
+.save-bar{display:flex;align-items:center;gap:10px;max-width:890px;margin:19px auto 0;padding:7px 9px;text-align:left;border:1px solid var(--line);border-radius:15px;background:linear-gradient(145deg,rgba(16,36,53,.82),rgba(8,22,35,.72));box-shadow:0 12px 30px rgba(0,0,0,.12)}
+.save-lead{display:inline-flex;align-items:center;gap:6px;padding:0 5px 0 3px;font-size:11.5px;font-weight:600;color:#abc2c8;white-space:nowrap}
+.save-lead svg{width:14px;height:14px;color:var(--mint)}
+.save-modes{display:flex;gap:2px;padding:3px;border-radius:11px;background:rgba(4,15,25,.58);border:1px solid rgba(142,197,204,.08)}
+.save-opt{position:relative;display:block;cursor:pointer;user-select:none}
+.save-opt input{position:absolute;opacity:0;pointer-events:none}
+.save-opt span{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:8px;border:1px solid transparent;color:#8faab2;font-size:11.5px;white-space:nowrap;transition:.18s}
+.save-opt span::before{content:"";width:6px;height:6px;border-radius:50%;border:1px solid #59727d;transition:.18s}
+.save-opt:hover span{color:#d1e5e7;background:rgba(144,202,208,.045)}
+.save-opt input:checked+span{color:#dff9f4;background:rgba(92,232,207,.105);border-color:rgba(92,232,207,.27);box-shadow:inset 0 1px rgba(255,255,255,.035)}
+.save-opt input:checked+span::before{background:var(--mint);border-color:var(--mint);box-shadow:0 0 7px rgba(92,232,207,.6)}
+.save-opt input:focus-visible+span{outline:2px solid var(--mint);outline-offset:2px}
+.save-target{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0;padding-right:2px}
+.dir-btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:31px;padding:0 10px;border-radius:8px;border:1px solid rgba(92,232,207,.34);background:rgba(92,232,207,.075);color:#bdf4e9;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:.18s}
+.dir-btn:hover{background:rgba(92,232,207,.15);border-color:rgba(92,232,207,.55)}
+.dir-btn svg{width:12px;height:12px}
+.dir-status{font-size:10.5px;color:var(--dim);max-width:155px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dir-status.ok{color:var(--mint)}
+.dir-status[data-mode="source"]:not(.ok){color:#c8b18d}
+.save-note{margin:8px auto 0;max-width:820px;font-size:10.5px;line-height:1.7;color:#6f8d98;text-align:center}
+/* drop zone */
+.drop{position:relative;border:1.5px dashed rgba(137,202,208,.34);border-radius:28px;min-height:360px;padding:38px 28px 33px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;overflow:hidden;isolation:isolate;
+  background:linear-gradient(155deg,rgba(16,39,56,.82),rgba(8,23,37,.88));transition:border-color .25s,transform .25s,box-shadow .25s,background .25s;outline:none}
+.drop::before{content:"";position:absolute;inset:-1px;z-index:-1;background:radial-gradient(420px 220px at 50% 28%,rgba(92,232,207,.13),transparent 72%);opacity:.7;transition:.3s}
+.drop::after{content:"";position:absolute;left:50%;top:50%;width:460px;height:460px;border-radius:50%;border:1px solid rgba(92,232,207,.1);transform:translate(-50%,-50%);z-index:-1;box-shadow:0 0 0 34px rgba(92,232,207,.025),0 0 0 76px rgba(92,232,207,.018);pointer-events:none}
+.drop:hover,.drop:focus-visible{border-color:rgba(92,232,207,.68);box-shadow:0 22px 60px rgba(0,0,0,.28),0 0 0 4px rgba(92,232,207,.045)}
+.drop:focus-visible{outline:2px solid var(--mint);outline-offset:4px}
+.drop.dragging{border-color:var(--mint);border-style:solid;transform:translateY(-3px) scale(1.008);background:linear-gradient(155deg,rgba(15,53,63,.94),rgba(8,28,41,.96));box-shadow:0 25px 80px rgba(0,0,0,.36),0 0 0 6px rgba(92,232,207,.08),inset 0 0 65px rgba(92,232,207,.065)}
+.drop.dragging::before{opacity:1;background:radial-gradient(460px 260px at 50% 35%,rgba(92,232,207,.24),transparent 72%)}
+.drop-icon{width:88px;height:88px;border-radius:27px;margin-bottom:22px;display:grid;place-items:center;position:relative;color:#07201e;background:linear-gradient(140deg,#a5faeb,#4fe0c5);box-shadow:0 16px 38px rgba(67,216,191,.24),inset 0 1px rgba(255,255,255,.5);transition:transform .25s}
+.drop:hover .drop-icon,.drop.dragging .drop-icon{transform:translateY(-4px) rotate(-2deg)}
+.drop-icon svg{width:43px;height:43px}
+.drop-icon .plus{position:absolute;right:-5px;bottom:-4px;width:29px;height:29px;border-radius:50%;background:#0b2636;color:var(--mint);display:grid;place-items:center;border:2px solid #103b47;font:600 19px var(--mono);line-height:1}
+.drop h2{margin:0 0 8px;font-size:clamp(22px,2.5vw,29px);letter-spacing:-.015em;font-weight:680}
+.drop h2 .normal{color:var(--ink)}.drop h2 .release{display:none;color:var(--mint)}
+.drop.dragging h2 .normal{display:none}.drop.dragging h2 .release{display:inline}
+.drop p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.8}
+.drop .or{display:inline-block;margin:18px 0 14px;padding:0 10px;color:var(--dim);font-size:12px;position:relative}
+.drop .or::before,.drop .or::after{content:"";position:absolute;top:50%;width:66px;height:1px;background:linear-gradient(90deg,transparent,var(--line2))}
+.drop .or::before{right:100%}.drop .or::after{left:100%;transform:scaleX(-1)}
+.pick{appearance:none;border:1px solid rgba(92,232,207,.48);background:rgba(92,232,207,.1);color:#d5faf2;font-weight:650;font-size:14px;min-height:44px;padding:0 22px;border-radius:12px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:.2s}
+.pick:hover{background:rgba(92,232,207,.17);transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.pick svg{width:16px;height:16px}
+.pick-row{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+.pick.alt{border-color:rgba(255,184,92,.42);background:rgba(255,184,92,.075);color:#ffe3ba}
+.pick.alt:hover{background:rgba(255,184,92,.14);border-color:rgba(255,184,92,.65);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+.drop-help{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:15px;font-size:10.5px;color:#6f8d98}
+.drop-help svg{width:12px;height:12px;color:var(--amber);opacity:.85;flex:0 0 auto}
+.formats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:21px}
+.formats span{font:600 10px var(--mono);letter-spacing:.04em;color:#9ebbc0;border:1px solid var(--line);border-radius:8px;padding:4px 9px;background:rgba(5,16,27,.35)}
+.formats span.hot{color:var(--amber);border-color:rgba(255,184,92,.25);background:rgba(255,184,92,.055)}
+.formats span.pink{color:var(--pink);border-color:rgba(255,125,163,.25);background:rgba(255,125,163,.055)}
+.formats span.mint{color:var(--mint);border-color:rgba(92,232,207,.24);background:rgba(92,232,207,.055)}
+.privacy{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin-top:20px;color:var(--dim);font-size:11.5px}
+.privacy span{display:inline-flex;align-items:center;gap:6px}
+.privacy svg{width:13px;height:13px;color:var(--mint);opacity:.82}
+.drop-anywhere{position:fixed;inset:0;z-index:90;pointer-events:none;display:grid;place-items:center;opacity:0;background:rgba(4,14,23,.62);backdrop-filter:blur(3px);transition:.18s}
+body.global-drag .drop-anywhere{opacity:1}
+.drop-anywhere span{padding:16px 27px;border-radius:17px;background:#0c2a35;border:1px solid rgba(92,232,207,.5);color:var(--mint);font-weight:650;font-size:20px;box-shadow:0 20px 70px rgba(0,0,0,.4)}
+/* results */
+.results{display:none;margin-top:40px}
+.results.on{display:block;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.results-head{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.results-title{display:flex;align-items:center;gap:10px}
+.results-title h3{margin:0;font-size:18px;font-weight:650;letter-spacing:-.01em}
+.count{font:600 10px var(--mono);color:var(--mint);border:1px solid rgba(92,232,207,.25);background:rgba(92,232,207,.07);padding:3px 8px;border-radius:999px}
+.results-hint{color:var(--dim);font-size:11.5px}
+.batch-progress{font:600 10px var(--mono);color:var(--amber);border:1px solid rgba(255,184,92,.25);background:rgba(255,184,92,.065);padding:3px 8px;border-radius:999px;white-space:nowrap}
+.scan-info{display:flex;align-items:flex-start;gap:8px;margin:-3px 0 14px;padding:10px 13px;border:1px solid rgba(92,232,207,.15);border-radius:11px;background:rgba(92,232,207,.04);font-size:11.5px;line-height:1.75;color:#9ebbc0}
+.scan-info svg{width:15px;height:15px;margin-top:2px;color:var(--mint);flex:0 0 auto}
+.scan-info.warn{border-color:rgba(255,184,92,.23);background:rgba(255,184,92,.05);color:#d4ba96}
+.scan-info.warn svg{color:var(--amber)}
+.job-folder{color:#d4ba96}
+.queue{display:flex;flex-direction:column;gap:13px}
+.job{position:relative;border:1px solid var(--line);border-radius:18px;background:linear-gradient(150deg,rgba(16,36,53,.88),rgba(8,22,35,.9));overflow:hidden;transition:border-color .25s,box-shadow .25s}
+.job.active{border-color:rgba(92,232,207,.31);box-shadow:0 15px 40px rgba(0,0,0,.2)}
+.job.done{border-color:rgba(92,232,207,.2)}
+.job.error{border-color:rgba(255,115,134,.32)}
+.job-bar{position:absolute;left:0;top:0;height:2px;width:0;background:linear-gradient(90deg,var(--mint),#a2faeb,var(--amber));transition:width .18s linear;box-shadow:0 0 10px rgba(92,232,207,.4)}
+.job.done .job-bar{width:100%;background:linear-gradient(90deg,var(--mint),#8af2df);opacity:.65}
+.job.error .job-bar{width:100%;background:var(--red);opacity:.7}
+.job-inner{padding:19px 20px 18px;display:grid;grid-template-columns:50px minmax(0,1fr) auto;gap:14px;align-items:start}
+.job-icon{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;background:rgba(255,184,92,.09);border:1px solid rgba(255,184,92,.23);color:var(--amber);font:700 9px var(--mono);letter-spacing:.02em}
+.job.ncm .job-icon{background:rgba(92,232,207,.085);border-color:rgba(92,232,207,.22);color:var(--mint)}
+.job.vpr .job-icon{background:rgba(255,125,163,.09);border-color:rgba(255,125,163,.25);color:var(--pink)}
+.job-icon svg{width:24px;height:24px}
+.job-main{min-width:0}
+.job-name{font-size:14.5px;font-weight:620;color:#e9f4f3;overflow-wrap:anywhere;margin:0 0 3px;line-height:1.55}
+.job-sub{display:flex;flex-wrap:wrap;gap:5px 11px;align-items:center;color:var(--dim);font:500 10.5px var(--mono)}
+.job-sub .dot{width:3px;height:3px;border-radius:50%;background:#4e6b78}
+.job-status{display:flex;align-items:center;gap:7px;margin-top:13px;font-size:12px;color:var(--muted);min-height:19px}
+.job.active .job-status{color:#bfd6d8}
+.spinner{width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(92,232,207,.2);border-top-color:var(--mint);animation:spin .8s linear infinite;display:none;flex:0 0 auto}
+.job.active .spinner{display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.job.done .job-status{color:var(--mint)}
+.job.error .job-status{color:#ff9ba6}
+.status-ico{width:15px;height:15px;flex:0 0 auto;display:none}
+.job.done .status-ico.ok,.job.error .status-ico.bad{display:block}
+.job-meta{display:none;flex-wrap:wrap;gap:7px;margin-top:12px}
+.job.done .job-meta{display:flex}
+.meta-chip{display:inline-flex;align-items:center;gap:5px;max-width:100%;padding:4px 8px;border-radius:7px;background:rgba(5,17,29,.52);border:1px solid rgba(150,207,213,.11);font-size:11px;color:#9db8bf}
+.meta-chip b{font-weight:600;color:#e0efef;overflow-wrap:anywhere}
+.meta-chip.tag b{color:#d6f7f0}
+.job-result{font-size:11.5px;color:var(--muted);margin-top:11px;display:none;align-items:center;gap:7px;flex-wrap:wrap}
+.job.done .job-result{display:flex}
+.job-result code{font:500 10.5px var(--mono);color:#a9d2d2;background:rgba(5,17,29,.52);border:1px solid rgba(150,207,213,.1);padding:2px 6px;border-radius:5px;overflow-wrap:anywhere}
+.job-actions{display:flex;gap:8px;align-items:center;padding-top:3px}
+.download{display:none;align-items:center;gap:7px;min-height:38px;padding:0 14px;border-radius:10px;background:linear-gradient(135deg,#7df4df,#48dac0);color:#061a18;font-weight:680;font-size:12.5px;border:0;cursor:pointer;box-shadow:0 8px 22px rgba(72,218,192,.17);transition:.2s;white-space:nowrap;text-decoration:none}
+.job.done .download{display:inline-flex}
+.download:hover{transform:translateY(-1px);box-shadow:0 11px 28px rgba(72,218,192,.26)}
+.download svg{width:14px;height:14px}
+.remove{width:32px;height:32px;border-radius:9px;display:none;place-items:center;border:1px solid transparent;background:transparent;color:var(--dim);cursor:pointer;transition:.18s}
+.job.done .remove,.job.error .remove{display:grid}
+.remove:hover{color:#e9f4f3;border-color:var(--line);background:rgba(147,200,207,.06)}
+.remove svg{width:14px;height:14px}
+.job.error .download{display:none}
+/* footnote / tech */
+.tech{margin-top:32px;display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.tech article{border:1px solid var(--line);border-radius:14px;padding:15px 16px;background:rgba(9,24,38,.53)}
+.tech h4{margin:0 0 5px;display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:650;color:#d6e8e8}
+.tech h4 i{width:5px;height:5px;border-radius:50%;background:var(--c,var(--mint));box-shadow:0 0 7px var(--c,var(--mint))}
+.tech p{margin:0;font-size:11px;color:var(--dim);line-height:1.78}
+.tech code{font:500 10px var(--mono);color:#9fc3c7}
+.ncm-c{--c:var(--mint)}.kgm-c{--c:var(--amber)}.vpr-c{--c:var(--pink)}
+footer{padding:10px 0 30px;text-align:center;color:#4f6875;font-size:10.5px}
+footer code{font:500 9.5px var(--mono);color:#6e8d99}
+@media(max-width:720px){
+  .wrap{width:min(100% - 26px,1020px)}
+  .topbar{height:64px}.secure-pill{font-size:9.5px;padding:5px 8px}
+  main{padding-top:22px}.sub{font-size:14.5px}.options{gap:11px}.hero-head{margin-bottom:24px}
+  .save-bar{flex-wrap:wrap;gap:7px;padding:8px;border-radius:15px;margin-top:17px}
+  .save-lead{display:none}.save-modes{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .save-opt span{width:100%;justify-content:center;padding:0 4px;font-size:11px;gap:4px}
+  .save-target{width:100%;justify-content:center;margin-left:0;min-height:34px;padding:1px 0 0}
+  .dir-status{max-width:210px;font-size:11px}
+  .drop{min-height:335px;padding:31px 17px 27px;border-radius:23px}.drop-icon{width:76px;height:76px;border-radius:23px}.drop-icon svg{width:37px;height:37px}
+  .drop p{font-size:12.5px}.formats{max-width:310px}
+  .pick-row{gap:8px}.pick-row .pick{font-size:12.5px;min-height:42px;padding:0 15px;gap:6px}
+  .drop-help{font-size:10px;text-align:center;line-height:1.6}.batch-progress{font-size:9px;padding:2px 6px}
+  .scan-info{font-size:11px;padding:9px 10px}
+  .job-inner{grid-template-columns:41px minmax(0,1fr);padding:16px 15px;gap:11px}.job-icon{width:40px;height:40px;border-radius:11px}
+  .job-actions{grid-column:2;padding-top:1px}.download{min-height:36px}
+  .tech{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+</style>
+<style id="wb-unified-style">
+/* ==========================================================================
+   音乐工作台 · 统一外壳（左侧流光切换） + ALAC 红白 Apple 风界面
+   所有规则都以 .wb- / .alac- / body.wb-mode-alac 为前缀，不覆盖原解密页样式。
+   ========================================================================== */
+@property --wb-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+body.wb-mode-alac {
+  background: #f5f5f7;
+  color: #1d1d1f;
+  overflow-x: hidden;
+}
+body.wb-mode-alac::before { display: none; }
+body.wb-mode-alac > .wrap,
+body.wb-mode-alac > .drop-anywhere { display: none !important; }
+
+/* ————— 左侧中部：流光模式切换按钮 ————— */
+.wb-mode-switch {
+  position: fixed;
+  left: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2147482000;
+  width: 58px;
+  min-height: 148px;
+  padding: 14px 0 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 2px solid transparent;
+  border-radius: 30px;
+  outline: none;
+  cursor: pointer;
+  overflow: hidden;
+  isolation: isolate;
+  color: #1d1d1f;
+  -webkit-appearance: none;
+  appearance: none;
+  background:
+    linear-gradient(180deg, #ffffff 0%, #fffafa 100%) padding-box,
+    conic-gradient(from var(--wb-angle), #ff2d55, #ff9f0a, #ffffff, #ff2d55, #e3001b, #ff2d55) border-box;
+  box-shadow: 0 16px 38px rgba(227, 0, 27, .24), 0 2px 8px rgba(0, 0, 0, .16), inset 0 1px 0 rgba(255, 255, 255, .9);
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1), box-shadow .25s ease;
+  animation: wbAngleSpin 3.2s linear infinite, wbSwitchGlow 2.4s ease-in-out infinite alternate;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.wb-mode-switch::before {
+  content: "";
+  position: absolute;
+  top: -35%;
+  bottom: -35%;
+  left: -34px;
+  width: 26px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 45, 85, .14), rgba(255, 255, 255, .96), rgba(255, 159, 10, .20), transparent);
+  transform: skewX(-18deg);
+  animation: wbSheenSweep 2.7s ease-in-out infinite;
+}
+.wb-mode-switch > * { position: relative; z-index: 1; }
+.wb-mode-switch:hover { transform: translateY(-50%) scale(1.055); box-shadow: 0 20px 46px rgba(227, 0, 27, .34), 0 3px 10px rgba(0, 0, 0, .18); }
+.wb-mode-switch:active { transform: translateY(-50%) scale(.97); }
+.wb-mode-switch:focus-visible { outline: 3px solid #ff2d55; outline-offset: 4px; }
+.wb-sw-icon { width: 27px; height: 27px; display: block; color: #e3001b; filter: drop-shadow(0 3px 6px rgba(255, 45, 85, .30)); }
+.wb-sw-icon svg { width: 100%; height: 100%; display: block; }
+.wb-sw-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font: 750 11px/1 "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  letter-spacing: .13em;
+  color: #1d1d1f;
+  white-space: nowrap;
+}
+.wb-sw-text-decrypt { display: none; letter-spacing: .2em; }
+body.wb-mode-alac .wb-sw-text-alac { display: none; }
+body.wb-mode-alac .wb-sw-text-decrypt { display: inline-block; }
+.wb-sw-icon-unlock { display: none; }
+body.wb-mode-alac .wb-sw-icon-note { display: none; }
+body.wb-mode-alac .wb-sw-icon-unlock { display: block; }
+.wb-sw-spark {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: #ff2d55;
+  box-shadow: 0 0 0 3px rgba(255, 45, 85, .12), 0 0 10px rgba(255, 45, 85, .65);
+  animation: wbSparkPulse 1.8s ease-in-out infinite;
+}
+@keyframes wbAngleSpin { to { --wb-angle: 360deg; } }
+@keyframes wbSheenSweep {
+  0%, 14% { left: -40px; opacity: 0; }
+  22% { opacity: 1; }
+  60% { left: 76px; opacity: 1; }
+  68%, 100% { left: 76px; opacity: 0; }
+}
+@keyframes wbSwitchGlow {
+  from { box-shadow: 0 14px 34px rgba(227, 0, 27, .20), 0 2px 8px rgba(0, 0, 0, .15), inset 0 1px 0 rgba(255, 255, 255, .9); }
+  to   { box-shadow: 0 20px 48px rgba(255, 45, 85, .44), 0 3px 10px rgba(0, 0, 0, .16), inset 0 1px 0 rgba(255, 255, 255, .9); }
+}
+@keyframes wbSparkPulse { 0%, 100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.1); } }
+
+/* ————— ALAC 页面基础：浅色、留白、苹果式字体 ————— */
+.alac-app {
+  --a-bg: #f5f5f7;
+  --a-card: #ffffff;
+  --a-ink: #1d1d1f;
+  --a-sub: #6e6e73;
+  --a-mute: #86868b;
+  --a-line: rgba(0, 0, 0, .075);
+  --a-soft: #f5f5f7;
+  --a-red: #e3001b;
+  --a-red-bright: #ff3b30;
+  --a-pink: #ff2d55;
+  --a-red-soft: #fff1f2;
+  --a-green: #34c759;
+  --a-shadow: 0 22px 70px rgba(0, 0, 0, .075), 0 3px 12px rgba(0, 0, 0, .035);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: var(--a-ink);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  background:
+    radial-gradient(900px 520px at 82% -8%, rgba(255, 59, 48, .085), transparent 68%),
+    radial-gradient(760px 500px at 8% 8%, rgba(255, 45, 85, .055), transparent 70%),
+    linear-gradient(180deg, #ffffff 0%, #f9f9fb 21%, #f5f5f7 52%, #f5f5f7 100%);
+}
+.alac-app *, .alac-app *::before, .alac-app *::after { box-sizing: border-box; }
+.alac-app [hidden] { display: none !important; }
+.alac-app ::selection { background: rgba(255, 45, 85, .18); color: #1d1d1f; }
+.alac-app button { font-family: inherit; }
+.alac-app button, .alac-app [role="button"] { -webkit-tap-highlight-color: transparent; }
+
+.alac-shell {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+  padding-bottom: 46px;
+}
+
+/* ————— 顶栏 ————— */
+.alac-top {
+  height: 78px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.alac-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.alac-logo {
+  width: 44px; height: 44px; flex: none;
+  display: grid; place-items: center;
+  color: var(--a-red);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff, #fff7f7);
+  border: 1px solid rgba(255, 45, 85, .16);
+  box-shadow: 0 8px 22px rgba(255, 45, 85, .18), 0 1px 3px rgba(0, 0, 0, .05), inset 0 1px 0 #fff;
+}
+.alac-logo svg { width: 29px; height: 29px; display: block; }
+.alac-brand-name { font-size: 17px; font-weight: 700; letter-spacing: -.015em; color: var(--a-ink); line-height: 1.2; }
+.alac-brand-sub {
+  margin-top: 3px;
+  font: 700 9.5px/1.1 "SF Mono", "Cascadia Code", Consolas, monospace;
+  letter-spacing: .17em;
+  color: var(--a-red);
+  text-transform: uppercase;
+}
+.alac-top-right { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.alac-engine-pill {
+  appearance: none;
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 34px; padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--a-line);
+  background: rgba(255, 255, 255, .82);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .035);
+  color: #3a3a3c;
+  font: 600 12px/1 "SF Mono", "Cascadia Code", Consolas, "Microsoft YaHei UI", monospace;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .2s, box-shadow .2s, transform .2s;
+}
+.alac-engine-pill:hover { border-color: rgba(255, 45, 85, .28); box-shadow: 0 6px 18px rgba(255, 45, 85, .12); transform: translateY(-1px); }
+.alac-engine-pill:focus-visible { outline: 3px solid rgba(255, 45, 85, .4); outline-offset: 2px; }
+.alac-engine-pill i {
+  width: 7px; height: 7px; border-radius: 50%; flex: none;
+  background: #ffb020;
+  box-shadow: 0 0 0 3px rgba(255, 176, 32, .15);
+}
+.alac-engine-pill[data-state="ready"] i { background: var(--a-green); box-shadow: 0 0 0 3px rgba(52, 199, 89, .16); }
+.alac-engine-pill[data-state="error"] i { background: #ff3b30; box-shadow: 0 0 0 3px rgba(255, 59, 48, .15); }
+.alac-engine-pill[data-state="error"] { color: #b3261e; border-color: rgba(255, 59, 48, .22); background: #fff7f6; }
+.alac-privacy { font-size: 12px; color: var(--a-mute); white-space: nowrap; }
+
+/* ————— Hero ————— */
+.alac-hero { text-align: center; padding: 52px 0 34px; position: relative; }
+.alac-hero::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 8px;
+  width: 340px; height: 340px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, rgba(255, 45, 85, .10), transparent 66%);
+  filter: blur(8px);
+  pointer-events: none;
+  z-index: -1;
+}
+.alac-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: 700 12px/1 "SF Pro Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  letter-spacing: .18em;
+  color: var(--a-red);
+  text-transform: uppercase;
+}
+.alac-eyebrow svg { width: 15px; height: 15px; }
+.alac-hero h1 {
+  margin: 18px 0 16px;
+  font-size: clamp(46px, 6.7vw, 82px);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+  font-weight: 760;
+  color: var(--a-ink);
+  text-wrap: balance;
+}
+.alac-red {
+  background: linear-gradient(100deg, #ff2d55 0%, #ff3b30 42%, #d70015 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.alac-hero p {
+  max-width: 690px;
+  margin: 0 auto;
+  color: var(--a-sub);
+  font-size: clamp(16px, 1.75vw, 19px);
+  line-height: 1.72;
+  letter-spacing: .005em;
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.alac-chips { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.alac-chips span {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .82);
+  border: 1px solid var(--a-line);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .035);
+  color: #3a3a3c;
+  font-size: 12.5px; font-weight: 600;
+}
+.alac-chips span::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--a-pink); box-shadow: 0 0 0 2.5px rgba(255, 45, 85, .12); }
+
+/* ————— 拖放卡片 ————— */
+.alac-drop {
+  position: relative;
+  text-align: center;
+  padding: 46px 32px 38px;
+  border-radius: 34px;
+  background: linear-gradient(180deg, #ffffff 0%, #fffefe 100%);
+  border: 1.5px dashed rgba(227, 0, 27, .26);
+  box-shadow: var(--a-shadow), inset 0 1px 0 #fff;
+  cursor: pointer;
+  overflow: hidden;
+  outline: none;
+  transition: transform .32s cubic-bezier(.2, .8, .2, 1), box-shadow .32s ease, border-color .25s ease, background .25s ease;
+}
+.alac-drop::before {
+  content: "";
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(420px 220px at 50% 0%, rgba(255, 45, 85, .075), transparent 70%),
+    radial-gradient(340px 200px at 92% 100%, rgba(255, 159, 10, .05), transparent 72%);
+  pointer-events: none;
+}
+.alac-drop > * { position: relative; z-index: 1; }
+.alac-drop:hover { transform: translateY(-2px); border-color: rgba(227, 0, 27, .46); box-shadow: 0 30px 84px rgba(190, 30, 45, .115), 0 4px 16px rgba(0, 0, 0, .04); }
+.alac-drop:focus-visible { outline: 3px solid rgba(255, 45, 85, .48); outline-offset: 4px; }
+.alac-drop.dragging {
+  transform: translateY(-3px) scale(1.008);
+  border-style: solid;
+  border-color: var(--a-pink);
+  background: linear-gradient(180deg, #ffffff 0%, #fff6f7 100%);
+  box-shadow: 0 34px 90px rgba(255, 45, 85, .24), 0 0 0 6px rgba(255, 45, 85, .085);
+}
+.alac-drop-icon {
+  width: 98px; height: 98px;
+  margin: 0 auto;
+  display: grid; place-items: center;
+  border-radius: 30px;
+  color: #fff;
+  background: linear-gradient(145deg, #ff6a6f 0%, #ff2d55 42%, #e3001b 100%);
+  box-shadow: 0 20px 40px rgba(255, 45, 85, .32), 0 5px 12px rgba(227, 0, 27, .22), inset 0 2px 1px rgba(255, 255, 255, .38), inset 0 -2px 4px rgba(160, 0, 20, .18);
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+}
+.alac-drop:hover .alac-drop-icon { transform: translateY(-3px) rotate(-2deg); }
+.alac-drop.dragging .alac-drop-icon { transform: scale(1.07) rotate(0); }
+.alac-drop-icon svg { width: 54px; height: 54px; display: block; filter: drop-shadow(0 3px 4px rgba(120, 0, 15, .22)); }
+.alac-drop h2 { margin: 24px 0 8px; font-size: clamp(25px, 3vw, 32px); font-weight: 720; letter-spacing: -.03em; color: var(--a-ink); line-height: 1.2; }
+.alac-drop > p { max-width: 580px; margin: 0 auto; color: var(--a-sub); font-size: 15.5px; line-height: 1.72; }
+.alac-drop > p strong { color: var(--a-ink); font-weight: 600; }
+.alac-pick-row { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 27px; }
+.alac-btn {
+  appearance: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 50px; padding: 0 26px;
+  border: 0; border-radius: 999px;
+  font-size: 15.5px; font-weight: 620; letter-spacing: -.005em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform .2s ease, box-shadow .2s ease, background .2s ease, filter .2s ease;
+}
+.alac-btn svg { width: 18px; height: 18px; flex: none; }
+.alac-btn-primary {
+  color: #fff;
+  background: linear-gradient(180deg, #ff5148 0%, #ef2335 46%, #d70015 100%);
+  box-shadow: 0 10px 24px rgba(227, 0, 27, .30), 0 2px 5px rgba(180, 0, 20, .22), inset 0 1px 0 rgba(255, 255, 255, .30);
+}
+.alac-btn-primary:hover { transform: translateY(-1px); filter: brightness(1.035); box-shadow: 0 15px 30px rgba(227, 0, 27, .36), 0 3px 7px rgba(180, 0, 20, .22); }
+.alac-btn-primary:active { transform: translateY(0) scale(.98); }
+.alac-btn-ghost {
+  color: var(--a-red);
+  background: #fff;
+  border: 1px solid rgba(227, 0, 27, .22);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .045);
+}
+.alac-btn-ghost:hover { transform: translateY(-1px); background: #fff7f7; border-color: rgba(227, 0, 27, .4); box-shadow: 0 8px 20px rgba(227, 0, 27, .10); }
+.alac-btn:focus-visible { outline: 3px solid rgba(255, 45, 85, .46); outline-offset: 3px; }
+.alac-btn[disabled] { opacity: .48; cursor: not-allowed; transform: none; box-shadow: none; }
+.alac-formats { display: flex; justify-content: center; flex-wrap: wrap; gap: 7px; margin-top: 24px; }
+.alac-formats span {
+  height: 24px; padding: 0 9px;
+  display: inline-flex; align-items: center;
+  border-radius: 7px;
+  background: var(--a-soft);
+  color: var(--a-mute);
+  font: 650 10px/1 "SF Mono", "Cascadia Code", Consolas, monospace;
+  letter-spacing: .055em;
+}
+.alac-formats span.red { color: var(--a-red); background: var(--a-red-soft); }
+.alac-drop-foot { margin-top: 20px; font-size: 12px !important; color: var(--a-mute) !important; display: flex; align-items: center; justify-content: center; gap: 7px; }
+.alac-drop-foot svg { width: 14px; height: 14px; color: var(--a-red); opacity: .8; }
+
+/* ————— 输出位置 + 封面策略 ————— */
+.alac-options {
+  margin-top: 22px;
+  padding: 26px 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr);
+  gap: 30px;
+  align-items: center;
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(0, 0, 0, .045);
+  border-radius: 28px;
+  box-shadow: 0 12px 38px rgba(0, 0, 0, .05), inset 0 1px 0 #fff;
+}
+.alac-opt-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.alac-opt-title strong { font-size: 13.5px; font-weight: 680; color: var(--a-ink); letter-spacing: -.005em; }
+.alac-dir-status { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 11.5px; color: var(--a-mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+.alac-dir-status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #c7c7cc; flex: none; }
+.alac-dir-status.ok { color: #1f8b3a; }
+.alac-dir-status.ok::before { background: var(--a-green); }
+.alac-segment {
+  display: flex; gap: 2px; padding: 4px;
+  background: #f1f1f4;
+  border-radius: 14px;
+  position: relative;
+}
+.alac-seg-opt { flex: 1; position: relative; cursor: pointer; user-select: none; min-width: 0; }
+.alac-seg-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.alac-seg-opt span {
+  display: flex; align-items: center; justify-content: center;
+  height: 38px; padding: 0 8px;
+  border-radius: 10px;
+  font-size: 12.5px; font-weight: 550; color: var(--a-sub);
+  white-space: nowrap;
+  transition: background .2s ease, color .2s ease, box-shadow .2s ease;
+}
+.alac-seg-opt:hover span { color: var(--a-ink); }
+.alac-seg-opt input:checked + span {
+  background: #fff;
+  color: var(--a-red);
+  font-weight: 680;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .13), 0 0 0 .5px rgba(0, 0, 0, .04);
+}
+.alac-seg-opt input:focus-visible + span { outline: 2px solid rgba(255, 45, 85, .5); outline-offset: 1px; }
+.alac-auto-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  margin-top: 11px; padding: 10px 11px 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fafafc 0%, #f6f6f8 100%);
+  border: 1px solid rgba(0, 0, 0, .045);
+}
+.alac-auto-copy { min-width: 0; }
+.alac-auto-label {
+  display: block; font-size: 12.5px; font-weight: 680; color: var(--a-ink);
+  letter-spacing: -.005em; cursor: pointer; user-select: none; line-height: 1.35;
+}
+.alac-auto-copy small { display: block; margin-top: 2px; font-size: 11px; line-height: 1.5; color: var(--a-sub); }
+.alac-switch { position: relative; display: inline-flex; align-items: center; flex: none; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.alac-switch input { position: absolute; opacity: 0; pointer-events: none; }
+.alac-switch-track {
+  position: relative; width: 46px; height: 28px; border-radius: 999px;
+  background: #e2e2e7;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .09);
+  transition: background .25s ease, box-shadow .25s ease;
+}
+.alac-switch-track::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .24), 0 0 0 .5px rgba(0, 0, 0, .04);
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1);
+}
+.alac-switch input:checked + .alac-switch-track {
+  background: linear-gradient(180deg, #ff5148 0%, #f02a3a 48%, #e3001b 100%);
+  box-shadow: inset 0 1px 2px rgba(160, 0, 20, .24), 0 3px 9px rgba(227, 0, 27, .24);
+}
+.alac-switch input:checked + .alac-switch-track::after { transform: translateX(18px); }
+.alac-switch input:focus-visible + .alac-switch-track { outline: 3px solid rgba(255, 45, 85, .42); outline-offset: 2px; }
+.alac-switch:hover .alac-switch-track::after { box-shadow: 0 3px 8px rgba(0, 0, 0, .28), 0 0 0 .5px rgba(0, 0, 0, .04); }
+.alac-advanced-row { transition: background .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.alac-advanced-row .alac-auto-label { color: #515154; transition: color .25s ease; }
+.alac-advanced-row:has(#alacAllowLossy:checked) {
+  background: linear-gradient(180deg, #fffbf4 0%, #fff6e8 100%);
+  border-color: rgba(255, 149, 0, .26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 3px 10px rgba(255, 149, 0, .07);
+}
+.alac-advanced-row:has(#alacAllowLossy:checked) .alac-auto-label { color: #9a4a00; }
+.alac-advanced-row .alac-switch input:checked + .alac-switch-track {
+  background: linear-gradient(180deg, #ffb340 0%, #ff9500 100%);
+  box-shadow: inset 0 1px 2px rgba(150, 75, 0, .22), 0 3px 9px rgba(255, 149, 0, .26);
+}
+.alac-advanced-row .alac-switch input:focus-visible + .alac-switch-track { outline-color: rgba(255, 149, 0, .45); }
+.alac-dir-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; min-height: 32px; }
+.alac-dir-row:has(.alac-dir-btn[hidden]) { display: none; }
+.alac-dir-btn {
+  appearance: none; border: 1px solid rgba(227, 0, 27, .2);
+  background: #fff; color: var(--a-red);
+  height: 32px; padding: 0 13px; border-radius: 999px;
+  font-size: 12px; font-weight: 650; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.alac-dir-btn:hover { background: #fff5f5; border-color: rgba(227, 0, 27, .38); transform: translateY(-1px); }
+.alac-dir-btn:focus-visible { outline: 2px solid rgba(255, 45, 85, .5); outline-offset: 2px; }
+.alac-save-note { margin-top: 9px; font-size: 11.5px; line-height: 1.65; color: var(--a-mute); min-height: 19px; }
+.alac-save-note.warn { color: #b56a00; }
+.alac-policy { border-left: 1px solid #ededf0; padding-left: 28px; display: flex; flex-direction: column; gap: 11px; }
+.alac-policy-item { display: flex; align-items: flex-start; gap: 11px; }
+.alac-policy-icon {
+  width: 28px; height: 28px; flex: none; margin-top: 1px;
+  display: grid; place-items: center;
+  border-radius: 9px;
+  background: var(--a-red-soft);
+  color: var(--a-red);
+}
+.alac-policy-icon svg { width: 15px; height: 15px; }
+.alac-policy-item b { display: block; font-size: 13px; font-weight: 680; color: var(--a-ink); line-height: 1.35; letter-spacing: -.005em; }
+.alac-policy-item small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.5; color: var(--a-sub); }
+
+/* ————— 队列 ————— */
+.alac-results { margin-top: 34px; display: none; }
+.alac-results.on { display: block; animation: alacRise .45s cubic-bezier(.2, .8, .2, 1) both; }
+.alac-results-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 15px; padding: 0 6px; }
+.alac-results-title { display: flex; align-items: baseline; gap: 11px; flex-wrap: wrap; }
+.alac-results-title h2 { margin: 0; font-size: 27px; font-weight: 720; letter-spacing: -.03em; color: var(--a-ink); }
+.alac-count { font-size: 12.5px; color: var(--a-sub); font-weight: 550; }
+.alac-batch { font-size: 12.5px; color: var(--a-red); font-weight: 650; display: none; }
+.alac-batch.on { display: inline; }
+.alac-clear {
+  appearance: none; border: 0; background: transparent; color: var(--a-red);
+  font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 12px; border-radius: 999px;
+  transition: background .2s;
+}
+.alac-clear:hover { background: rgba(255, 45, 85, .075); }
+.alac-clear:focus-visible { outline: 2px solid rgba(255, 45, 85, .45); outline-offset: 2px; }
+.alac-queue { display: flex; flex-direction: column; gap: 13px; }
+.alac-job {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 17px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .96);
+  border: 1px solid rgba(0, 0, 0, .045);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .05), inset 0 1px 0 #fff;
+  transition: transform .25s ease, box-shadow .25s ease;
+  animation: alacRise .38s cubic-bezier(.2, .8, .2, 1) both;
+}
+.alac-job:hover { transform: translateY(-1px); box-shadow: 0 15px 38px rgba(0, 0, 0, .075); }
+.alac-job-art {
+  width: 70px; height: 70px; border-radius: 18px;
+  display: grid; place-items: center;
+  color: var(--a-pink);
+  background: linear-gradient(145deg, #fff3f4 0%, #ffe2e6 100%);
+  border: 1px solid rgba(255, 45, 85, .10);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+  transition: background .35s ease, color .35s ease, box-shadow .35s ease;
+}
+.alac-job-art svg { width: 32px; height: 32px; display: block; }
+.alac-job.done .alac-job-art {
+  color: #fff;
+  background: linear-gradient(145deg, #ff6268 0%, #ff2d55 45%, #e3001b 100%);
+  border-color: transparent;
+  box-shadow: 0 9px 20px rgba(255, 45, 85, .27), inset 0 1px 0 rgba(255, 255, 255, .28);
+}
+.alac-job.error .alac-job-art { color: #b3261e; background: linear-gradient(145deg, #fff3f2, #ffe2df); border-color: rgba(255, 59, 48, .16); }
+.alac-job-main { min-width: 0; }
+.alac-job-name { font-size: 15.5px; font-weight: 660; color: var(--a-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.012em; line-height: 1.3; }
+.alac-job-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 9px; margin-top: 4px; font-size: 12px; color: var(--a-sub); line-height: 1.5; }
+.alac-job-sub .dot { width: 3px; height: 3px; border-radius: 50%; background: #c7c7cc; display: inline-block; }
+.alac-job-track { position: relative; height: 5px; margin-top: 11px; border-radius: 999px; background: #f0f0f3; overflow: hidden; }
+.alac-job-bar {
+  height: 100%; width: 0; border-radius: 999px;
+  background: linear-gradient(90deg, #ff6a6f 0%, #ff2d55 48%, #e3001b 100%);
+  box-shadow: 0 0 10px rgba(255, 45, 85, .35);
+  transition: width .4s cubic-bezier(.2, .8, .2, 1);
+}
+.alac-job.uploading .alac-job-bar, .alac-job.processing .alac-job-bar { transition: width .25s linear; }
+.alac-job.processing .alac-job-bar { background-size: 200% 100%; animation: alacBarFlow 1.4s linear infinite; }
+.alac-job.done .alac-job-bar { width: 100% !important; }
+.alac-job.error .alac-job-bar { width: 100% !important; background: linear-gradient(90deg, #ffb3b8, #ff8a93); box-shadow: none; }
+.alac-job-msg { margin-top: 7px; min-height: 17px; font-size: 11.8px; line-height: 1.45; color: var(--a-sub); }
+.alac-job.done .alac-job-msg { color: #2b7a3d; font-weight: 550; }
+.alac-job.error .alac-job-msg { color: #c4281c; white-space: pre-wrap; overflow-wrap: anywhere; }
+.alac-job-detail { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.alac-job-detail:empty { display: none; }
+.alac-tag {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 24px; padding: 3px 9px;
+  border-radius: 8px;
+  background: #f5f5f7;
+  color: #515154;
+  font-size: 11px; font-weight: 580; line-height: 1.35;
+  white-space: nowrap;
+}
+.alac-tag.red { color: var(--a-red); background: var(--a-red-soft); font-weight: 650; }
+.alac-tag.green { color: #1f8b3a; background: #eefaf0; }
+.alac-tag svg { width: 11px; height: 11px; flex: none; }
+.alac-job-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.alac-save {
+  appearance: none; border: 0; cursor: pointer;
+  height: 38px; padding: 0 19px; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: linear-gradient(180deg, #ff5148, #e3001b);
+  color: #fff; font-size: 13px; font-weight: 650;
+  box-shadow: 0 7px 16px rgba(227, 0, 27, .24), inset 0 1px 0 rgba(255, 255, 255, .24);
+  white-space: nowrap;
+  transition: transform .2s, filter .2s, opacity .2s;
+}
+.alac-save:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.alac-save:active { transform: scale(.97); }
+.alac-save:focus-visible { outline: 3px solid rgba(255, 45, 85, .45); outline-offset: 2px; }
+.alac-save[disabled] { cursor: default; opacity: 1; background: #eef8f0; color: #1f8b3a; box-shadow: none; transform: none; filter: none; }
+.alac-save svg { width: 13px; height: 13px; }
+.alac-remove {
+  appearance: none; border: 0; background: transparent; color: var(--a-mute);
+  width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.alac-remove:hover { background: #f5f5f7; color: var(--a-red); }
+.alac-remove:focus-visible { outline: 2px solid rgba(255, 45, 85, .45); }
+.alac-remove svg { width: 14px; height: 14px; }
+
+/* ————— 底部特性与页脚 ————— */
+.alac-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 38px; }
+.alac-feature {
+  padding: 22px 22px 21px;
+  border-radius: 24px;
+  background: rgba(255, 255, 255, .68);
+  border: 1px solid rgba(0, 0, 0, .04);
+}
+.alac-feature-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: var(--a-red-soft); color: var(--a-red); margin-bottom: 13px; }
+.alac-feature-icon svg { width: 18px; height: 18px; }
+.alac-feature b { display: block; font-size: 14.5px; font-weight: 680; color: var(--a-ink); letter-spacing: -.01em; }
+.alac-feature p { margin: 5px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--a-sub); }
+.alac-footer { margin-top: 32px; padding: 0 48px; text-align: center; font-size: 11.5px; line-height: 1.8; color: var(--a-mute); }
+.alac-footer code { font: 600 10.5px "SF Mono", "Cascadia Code", Consolas, monospace; color: var(--a-red); background: rgba(255, 45, 85, .065); padding: 2px 6px; border-radius: 5px; }
+@keyframes alacRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes alacBarFlow { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+@media (max-width: 1220px) {
+  .alac-shell { width: min(1080px, calc(100% - 106px)); margin-left: 88px; margin-right: 18px; }
+  .wb-mode-switch { left: 14px; width: 54px; min-height: 140px; border-radius: 28px; }
+}
+@media (max-width: 900px) {
+  .alac-shell { width: calc(100% - 82px); margin-left: 70px; margin-right: 12px; }
+  .wb-mode-switch { left: 9px; width: 48px; min-height: 128px; border-radius: 25px; padding: 12px 0 10px; gap: 6px; }
+  .wb-sw-icon { width: 23px; height: 23px; }
+  .wb-sw-text { font-size: 10px; }
+  .alac-top { height: auto; padding: 22px 0 8px; flex-wrap: wrap; gap: 12px; }
+  .alac-privacy { display: none; }
+  .alac-hero { padding: 34px 0 28px; }
+  .alac-options { grid-template-columns: 1fr; gap: 21px; padding: 23px 22px; }
+  .alac-policy { border-left: 0; border-top: 1px solid #ededf0; padding-left: 0; padding-top: 19px; }
+  .alac-features { grid-template-columns: 1fr; }
+  .alac-job { grid-template-columns: 58px minmax(0, 1fr); padding: 16px; gap: 13px; }
+  .alac-job-art { width: 58px; height: 58px; border-radius: 15px; }
+  .alac-job-art svg { width: 27px; height: 27px; }
+  .alac-job-actions { grid-column: 2; flex-direction: row; align-items: center; justify-content: flex-start; }
+}
+@media (max-width: 560px) {
+  .alac-shell { width: calc(100% - 66px); margin-left: 58px; margin-right: 8px; padding-bottom: 30px; }
+  .wb-mode-switch { left: 5px; width: 43px; min-height: 116px; border-radius: 22px; gap: 5px; padding: 10px 0 9px; }
+  .wb-sw-icon { width: 20px; height: 20px; }
+  .wb-sw-text { font-size: 9.5px; }
+  .alac-top { padding-top: 18px; }
+  .alac-logo { width: 38px; height: 38px; border-radius: 12px; }
+  .alac-logo svg { width: 25px; height: 25px; }
+  .alac-brand-name { font-size: 15px; }
+  .alac-brand-sub { font-size: 8.5px; }
+  .alac-engine-pill { height: 30px; padding: 0 10px; font-size: 10.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .alac-hero h1 { font-size: 42px; }
+  .alac-hero p { font-size: 15px; }
+  .alac-chips { gap: 7px; }
+  .alac-chips span { height: 29px; padding: 0 10px; font-size: 11px; }
+  .alac-drop { padding: 34px 16px 30px; border-radius: 26px; }
+  .alac-drop-icon { width: 82px; height: 82px; border-radius: 25px; }
+  .alac-drop-icon svg { width: 45px; height: 45px; }
+  .alac-pick-row { gap: 9px; }
+  .alac-btn { height: 46px; padding: 0 18px; font-size: 14px; }
+  .alac-options { padding: 20px 16px; border-radius: 24px; }
+  .alac-seg-opt span { height: 36px; font-size: 11px; padding: 0 3px; }
+  .alac-job { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+  .alac-job-art { display: none; }
+  .alac-job-actions { grid-column: 1; }
+  .alac-results-title h2 { font-size: 23px; }
+  .alac-footer { padding: 0 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 原解密页有一条全局 reduced-motion 规则会把所有动画压到 0.001ms。
+     左侧流光按钮是明确要求的视觉元素，这里用更高优先级保留它的光效；
+     其余队列入场动画则按系统偏好关闭。 */
+  .wb-mode-switch { animation-duration: 3.2s, 2.4s !important; }
+  .wb-mode-switch::before { display: block; animation-duration: 2.7s !important; }
+  .wb-sw-spark { animation-duration: 1.8s !important; }
+  .alac-results.on, .alac-job { animation: none !important; }
+}
+
+</style>
+
+<!-- 由 music-workbench-gui 生成的嵌入视图：仅在 iframe 中隐藏旧模式切换按钮。 -->
+<style id="mwq-embed-override">
+  .wb-mode-switch { display: none !important; }
+  html { scrollbar-gutter: stable; }
+  body { min-height: 100vh; }
+</style>
+</head>
+<body data-wb-default="decrypt">
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M9 17.5V6.2l9-1.7v11.2" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><ellipse cx="6.8" cy="17.5" rx="2.5" ry="2" stroke="currentColor" stroke-width="1.6"/><ellipse cx="15.8" cy="15.7" rx="2.5" ry="2" stroke="currentColor" stroke-width="1.6"/></svg></span>
+      <span>UNLOCK / STUDIO<small>LOCAL AUDIO DECRYPTOR</small></span>
+    </div>
+    <span class="secure-pill"><i></i>纯前端 · 全程离线解密</span>
+  </div>
+  <main>
+    <header class="hero-head">
+      <div class="kicker">拖拽即解锁</div>
+      <h1>音乐拖进来，<span class="grad">加密就解开。</span></h1>
+      <p class="sub">把网易云 <strong>NCM</strong> 或酷狗 <strong>KGM / KGMA / VPR</strong> 文件拖到下面，直接在浏览器里还原为可播放的 FLAC 或 MP3。<strong>文件不会上传。</strong></p>
+      <div class="options">
+        <label class="check" id="autoWrap"><input type="checkbox" id="autoDownload" checked><span class="box"><svg viewBox="0 0 12 12" fill="none"><path d="m2.2 6.2 2.4 2.4 5.2-5.3" stroke="#06201d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="autoLabel">解密完成后自动下载</span></label>
+        <span class="fmt-mini"><b>KGM</b><b>KGMA</b><b>VPR</b><b>NCM</b></span>
+      </div>
+      <div class="save-bar" aria-label="输出位置">
+        <div class="save-lead"><svg viewBox="0 0 18 18" fill="none"><path d="M2 5.3h5l1.6 2h7.4v6.6a1.1 1.1 0 0 1-1.1 1.1H3.1A1.1 1.1 0 0 1 2 13.9V5.3Z" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/><path d="M2 7.3V4.7A1 1 0 0 1 3 3.7h3.3l1.5 2" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>输出到</div>
+        <div class="save-modes" role="radiogroup" aria-label="保存位置选项">
+          <label class="save-opt"><input type="radio" name="saveMode" value="download" checked><span>浏览器下载</span></label>
+          <label class="save-opt"><input type="radio" name="saveMode" value="folder"><span>自选文件夹</span></label>
+          <label class="save-opt"><input type="radio" name="saveMode" value="source"><span>原文件所在文件夹</span></label>
+        </div>
+        <div class="save-target">
+          <button class="dir-btn" id="dirButton" type="button" hidden><svg viewBox="0 0 14 14" fill="none"><path d="M1.5 4h4l1.2 1.6h5.8v5.2a.9.9 0 0 1-.9.9H2.4a.9.9 0 0 1-.9-.9V4Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M1.5 5.5V3.8a.8.8 0 0 1 .8-.8h2.4l1.2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg><span id="dirButtonText">选择文件夹</span></button>
+          <span class="dir-status" id="dirStatus" data-mode="download">浏览器默认下载位置</span>
+        </div>
+      </div>
+      <div class="save-note" id="saveNote" hidden></div>
+    </header>
+
+    <section class="drop" id="drop" tabindex="0" role="button" aria-label="选择或拖入加密音频文件">
+      <div class="drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none"><path d="M19 33V13.8l17-3.2v18.6" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><ellipse cx="14.9" cy="33" rx="4.6" ry="3.7" fill="currentColor"/><ellipse cx="31.9" cy="29.2" rx="4.6" ry="3.7" fill="currentColor"/></svg>
+        <span class="plus">+</span>
+      </div>
+      <h2><span class="normal">拖入音频或整个文件夹</span><span class="release">松开鼠标，开始批量解密</span></h2>
+      <p>支持多文件与整文件夹递归扫描 · 保留完整元数据与封面</p>
+      <span class="or">或者</span>
+      <div class="pick-row">
+        <button class="pick" id="pick" type="button">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M3.5 6.5h4l1.6 2h7.4v6.8a1.2 1.2 0 0 1-1.2 1.2H4.7a1.2 1.2 0 0 1-1.2-1.2V6.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.5 8.5V5.2A1.2 1.2 0 0 1 4.7 4h3l1.4 2.1" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          选择音频文件
+        </button>
+        <button class="pick alt" id="pickFolder" type="button">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M2.5 6.1h5l1.6 2h8.4v7a1.3 1.3 0 0 1-1.3 1.3H3.8a1.3 1.3 0 0 1-1.3-1.3V6.1Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M2.5 7.9V4.9a1.1 1.1 0 0 1 1.1-1.1h3.6l1.6 2.3" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M10 11v4m-2-2h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          转换整个文件夹
+        </button>
+      </div>
+      <div class="drop-help"><svg viewBox="0 0 16 16" fill="none"><path d="M2 5.3h4.2l1.2 1.6h6.6v5.6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5.3Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 9.2v3.1m0 0L6.7 11M8 12.3l1.3-1.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>可拖入文件夹，递归找出其中所有受支持的加密音频</div>
+      <div class="formats"><span class="hot">.kgm</span><span class="hot">.kgma</span><span class="pink">VPR 魔数</span><span class="mint">.ncm</span></div>
+      <input id="fileInput" type="file" accept=".kgm,.kgma,.ncm,audio/*" multiple hidden>
+      <input id="folderInput" type="file" webkitdirectory directory multiple hidden>
+    </section>
+
+    <div class="privacy">
+      <span><svg viewBox="0 0 16 16" fill="none"><path d="M8 1.8 13 3.7v3.8c0 3-2 5.4-5 6.7-3-1.3-5-3.7-5-6.7V3.7L8 1.8Z" stroke="currentColor" stroke-width="1.3"/><path d="m5.8 7.8 1.5 1.5 2.9-3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>无需安装 · 无需联网</span>
+      <span><svg viewBox="0 0 16 16" fill="none"><path d="M3 4.5h10v7H3z" stroke="currentColor" stroke-width="1.3"/><path d="M5 7h6M5 9h6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>解密只在本机内存完成</span>
+      <span><svg viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0L5.3 7.4M8 10l2.7-2.6M3 11.5v1.3h10v-1.3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>原文件不会被修改</span>
+    </div>
+
+    <section class="results" id="results" aria-live="polite">
+      <div class="results-head">
+        <div class="results-title"><h3>解密队列</h3><span class="count" id="count">0 个文件</span><span class="batch-progress" id="batchProgress" hidden></span></div>
+        <span class="results-hint" id="queueHint">解密完成后点击右侧按钮保存</span>
+      </div>
+      <div class="scan-info" id="scanInfo" hidden><svg viewBox="0 0 16 16" fill="none"><path d="M2 5.3h4.2l1.2 1.6h6.6v5.6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V5.3Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/><path d="M2 6.9V4.7a1 1 0 0 1 1-1h3l1.3 1.6" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg><span id="scanInfoText"></span></div>
+      <div class="queue" id="queue"></div>
+    </section>
+
+    <div class="tech">
+      <article class="ncm-c"><h4><i></i>NCM · 网易云</h4><p>AES-128-ECB 解出 RC4 密钥与元数据，再用 <code>256 B</code> 周期变种流还原媒体。</p></article>
+      <article class="kgm-c"><h4><i></i>KGM / KGMA · 酷狗</h4><p>16 字节头密钥轮换为 17 字节，三张掩码表叠加半字节扩散，逐字节还原。</p></article>
+      <article class="vpr-c"><h4><i></i>VPR · 酷狗变体</h4><p>按 16 字节魔数自动识别，在 KGM 核心上追加 <code>VprMaskDiff</code> 差异层。</p></article>
+    </div>
+  </main>
+  <footer>所有计算均由当前页面的 JavaScript 完成 · <code>NO UPLOAD · NO SERVER · NO TRACKING</code></footer>
+</div>
+<div class="drop-anywhere" aria-hidden="true"><span>松开鼠标 · 立即解密</span></div>
+<script>
+/* =====================================================================
+   Worker runtime — self-contained: AES-128, NCM, KGMA/KGM/VPR, metadata
+   ===================================================================== */
+function workerRuntime(){
+  'use strict';
+  const hex = h => {
+    h=h.replace(/\s+/g,'');
+    const a=new Uint8Array(h.length/2);
+    for(let i=0;i<a.length;i++)a[i]=parseInt(h.substr(i*2,2),16);
+    return a;
+  };
+  const VPR_MAGIC=hex('0528bc96e9e45a4391aabdd07af53631');
+  const KGM_MAGIC=hex('7cd532eb86027f4ba8afa68e0fff9914');
+  const NCM_MAGIC=hex('4354454e4644414d01');
+  const VPR_DIFF=hex('25dfe8a6751e750e2f80f32db8b6e31100');
+  const TABLE1=hex(
+    '000000000000000000000000000000000001210161012101'+
+    'e101210161012101d223020242420202c2c2020242420202'+
+    'd3d3020363436303e3c3e3036343630394b4946504040404'+
+    '84848484040404049595959504052505e585a585e5052505'+
+    'd6b696b6d6270606c6c68686c6c60606d7d79797d7d70607'+
+    'e7c7e787e7c7e70718381878183818e90808080808080808'+
+    '19191919191919190809290969092909da3a1a3a5a3a1a3a'+
+    'da2b0a0a4a4a0a0adbdb1b1b5b5b1b1bdbdb0a0b6b4b6b0b'+
+    '9cbc9c7c1c3c1c7c9cbc9c6d0c0c0c0c9d9d9d9d1d1d1d1d'+
+    '9d9d9d9d0c0d2d0ddebe9ebede3e1e3edebe9ebede2f0e0e'+
+    'dfdf9f9fdfdf1f1fdfdf9f9fdfdf0e0f00200060002000e0'+
+    '00200060002000f1'
+  );
+  const TABLE2=hex(
+    '000000000000000000000000000000000001230167012301'+
+    'ef01230167012301df21020246460202cece020246460202'+
+    'dede020365476503edcfed03654765039dbf9d6304040404'+
+    '8c8c8c8c040404049c9c9c9c04052705eb8daf8deb052705'+
+    'dbbd9fbddb250606caca8e8ecaca0606dada9e9edada0607'+
+    'e9cbe98fe9cbe907193b197f193b19e70808080808080808'+
+    '181818181818181808092b096f092b09d7391b395f391b39'+
+    'd7290a0a4e4e0a0ad6d61a1a5e5e1a1ad6d60a0b6d4f6d0b'+
+    '95b7957b1d3f1d7b95b7956b0c0c0c0c949494941c1c1c1c'+
+    '949494940c0d2f0dd3b597b5d33d1f3dd3b597b5d32d0e0e'+
+    'd2d29696d2d21e1ed2d29696d2d20e0f00220066002200ee'+
+    '00220066002200fe'
+  );
+  const PREDEF=hex(
+    'b8d53db2e9af788c8333715176a0cd372f3e358da9be98b7'+
+    'e78c22ce5a61df686989fea5b6dea977fcc8bdbde56d3e5a'+
+    '36ef694ebee1e9661cf3d902b6f2129b44d06fb93589b646'+
+    '6d73820669c1edd785c230dfa262be792d62623d0d7ebe48'+
+    '892302a0e4d57551320253fd163a213b160fc3b2bbb3e2ba'+
+    '3a3d13ecf6014584a5700f93490c64cd31d5cc4c07019e00'+
+    '1a2390bf881e3baba63ec47347107e3b5ebce30084ff09d4'+
+    'e0890f5b58704ffb65d85c531bd3c8c6bfef98b0504f0fea'+
+    'e583588c282c8467cdd09e47db2750caf46363e8977f1b4b'+
+    '0cc2c1214ccc58f59452a3f3d3e068f40023f35e0a7b93dd'+
+    'ab12b213e884d7a79f0f324c551d043652dc03f3f94e42e9'+
+    '3d61ef7cb6b39350'
+  );
+
+  /* ————— AES-128 (FIPS-197), ECB decrypt; used only for tiny NCM envelopes ————— */
+  const SBOX=hex(
+    '637c777bf26b6fc53001672bfed7ab76ca82c97dfa5947f0'+
+    'add4a2af9ca472c0b7fd9326363ff7cc34a5e5f171d83115'+
+    '04c723c31896059a071280e2eb27b27509832c1a1b6e5aa0'+
+    '523bd6b329e32f8453d100ed20fcb15b6acbbe394a4c58cf'+
+    'd0efaafb434d338545f9027f503c9fa851a3408f929d38f5'+
+    'bcb6da2110fff3d2cd0c13ec5f974417c4a77e3d645d1973'+
+    '60814fdc222a908846eeb814de5e0bdbe0323a0a4906245c'+
+    'c2d3ac629195e479e7c8376d8dd54ea96c56f4ea657aae08'+
+    'ba78252e1ca6b4c6e8dd741f4bbd8b8a703eb5664803f60e'+
+    '613557b986c11d9ee1f8981169d98e949b1e87e9ce5528df'+
+    '8ca1890dbfe6426841992d0fb054bb16'
+  );
+  const RSBOX=new Uint8Array(256);
+  for(let i=0;i<256;i++)RSBOX[SBOX[i]]=i;
+  const RCON=[1,2,4,8,16,32,64,128,27,54];
+  const xtime=x=>((x<<1)^((x&128)?27:0))&255;
+  const gm=(a,b)=>{let p=0;for(let i=0;i<8;i++){if(b&1)p^=a;a=xtime(a);b>>=1;}return p;};
+  const M9=new Uint8Array(256),M11=new Uint8Array(256),M13=new Uint8Array(256),M14=new Uint8Array(256);
+  for(let i=0;i<256;i++){M9[i]=gm(i,9);M11[i]=gm(i,11);M13[i]=gm(i,13);M14[i]=gm(i,14);}
+  function expandKey(key){
+    const w=new Uint8Array(176);w.set(key);
+    let generated=16,rc=0;
+    while(generated<176){
+      let t0=w[generated-4],t1=w[generated-3],t2=w[generated-2],t3=w[generated-1];
+      if(generated%16===0){
+        const tmp=t0;t0=SBOX[t1]^RCON[rc++];t1=SBOX[t2];t2=SBOX[t3];t3=SBOX[tmp];
+      }
+      w[generated]=w[generated-16]^t0;w[generated+1]=w[generated-15]^t1;
+      w[generated+2]=w[generated-14]^t2;w[generated+3]=w[generated-13]^t3;
+      generated+=4;
+    }
+    return w;
+  }
+  function decryptBlock(input,roundKeys){
+    const s=new Uint8Array(input);
+    const add=(round)=>{for(let i=0;i<16;i++)s[i]^=roundKeys[round*16+i];};
+    const invShift=()=>{
+      const t=s.slice();
+      for(let r=1;r<4;r++)for(let c=0;c<4;c++)s[r+4*c]=t[r+4*((c-r+4)&3)];
+    };
+    const invSub=()=>{for(let i=0;i<16;i++)s[i]=RSBOX[s[i]];};
+    const invMix=()=>{
+      for(let c=0;c<4;c++){
+        const i=4*c,a0=s[i],a1=s[i+1],a2=s[i+2],a3=s[i+3];
+        s[i]=M14[a0]^M11[a1]^M13[a2]^M9[a3];
+        s[i+1]=M9[a0]^M14[a1]^M11[a2]^M13[a3];
+        s[i+2]=M13[a0]^M9[a1]^M14[a2]^M11[a3];
+        s[i+3]=M11[a0]^M13[a1]^M9[a2]^M14[a3];
+      }
+    };
+    add(10);
+    for(let r=9;r>0;r--){invShift();invSub();add(r);invMix();}
+    invShift();invSub();add(0);
+    return s;
+  }
+  function aesEcbDecryptRaw(cipher,key){
+    if(!cipher.length||cipher.length%16)throw new Error('AES 密文长度不是 16 的正整数倍');
+    const w=expandKey(key),out=new Uint8Array(cipher.length);
+    for(let p=0;p<cipher.length;p+=16)out.set(decryptBlock(cipher.subarray(p,p+16),w),p);
+    return out;
+  }
+  function unpad(b){
+    const n=b[b.length-1];
+    if(!n||n>16||n>b.length)throw new Error('AES 解密失败：填充无效');
+    for(let i=b.length-n;i<b.length;i++)if(b[i]!==n)throw new Error('AES 解密失败：填充无效');
+    return b.subarray(0,b.length-n);
+  }
+  function aesUnwrap(cipher,keyText){
+    return unpad(aesEcbDecryptRaw(cipher,new TextEncoder().encode(keyText)));
+  }
+  function decodeB64(bytes){
+    let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+    let bin;try{bin=atob(s);}catch(e){throw new Error('NCM 元数据 Base64 无效');}
+    const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+    return out;
+  }
+  function readBlob(data,pos){
+    if(pos+4>data.length)throw new Error('NCM 文件被截断：缺少长度字段');
+    const len=(data[pos]|data[pos+1]<<8|data[pos+2]<<16|data[pos+3]<<24)>>>0;
+    pos+=4;if(pos+len>data.length)throw new Error('NCM 文件被截断：字段长度超出文件');
+    return [data.subarray(pos,pos+len),pos+len];
+  }
+  const joinBytes=(a,b)=>a+b;
+  const cleanName=s=>s.replace(/[?:"*<>|/\\]/g,c=>({'?':'？',':':'：','"':'＂','*':'＊','<':'＜','>':'＞','|':'｜','/':'／','\\':'＼'}[c]));
+
+  /* ————— Metadata readers for friendly result cards ————— */
+  function parseFlacMeta(a){
+    const meta={};let p=4;
+    try{
+      while(p+4<=a.length){
+        const h=a[p],last=(h&128)!==0,type=h&127,size=(a[p+1]<<16)|(a[p+2]<<8)|a[p+3];p+=4;
+        if(p+size>a.length)break;
+        if(type===0&&size>=34){
+          const v=new DataView(a.buffer,a.byteOffset+p,size);
+          const packed=v.getBigUint64(10,false);
+          meta.sampleRate=Number(packed>>44n);
+          meta.channels=Number((packed>>41n)&7n)+1;
+          meta.bits=Number((packed>>36n)&31n)+1;
+          const total=Number(packed&((1n<<36n)-1n));
+          if(meta.sampleRate)meta.duration=total/meta.sampleRate;
+        }else if(type===4&&size>=8){
+          const v=new DataView(a.buffer,a.byteOffset+p,size);let q=0;
+          const vl=v.getUint32(q,true);q+=4+vl;
+          if(q+4<=size){
+            const count=v.getUint32(q,true);q+=4;
+            const dec=new TextDecoder('utf-8');const found={};
+            for(let n=0;n<count&&q+4<=size;n++){
+              const l=v.getUint32(q,true);q+=4;if(q+l>size)break;
+              const line=dec.decode(a.subarray(p+q,p+q+l));q+=l;
+              const eq=line.indexOf('=');if(eq<1)continue;
+              const k=line.slice(0,eq).toUpperCase(),val=line.slice(eq+1);
+              if(k==='METADATA_BLOCK_PICTURE'||k==='COVERART'){meta.coverEmbedded=true;if(!meta.coverMime)meta.coverMime='image/jpeg';}
+              if(['TITLE','ARTIST','ALBUM','ALBUMARTIST','DATE'].includes(k)){
+                found[k]=found[k]?found[k]+' / '+val:val;
+              }
+            }
+            if(found.TITLE)meta.title=found.TITLE;
+            if(found.ARTIST)meta.artist=found.ARTIST;
+            if(found.ALBUM)meta.album=found.ALBUM;
+            if(found.DATE)meta.date=found.DATE;
+          }
+        }else if(type===6&&size>=32){
+          const v=new DataView(a.buffer,a.byteOffset+p,size);let q=4;
+          const ml=v.getUint32(q,false);q+=4;
+          meta.coverEmbedded=true;meta.coverMime=new TextDecoder('latin1').decode(a.subarray(p+q,p+q+ml))||'image/jpeg';q+=ml;
+          const dl=v.getUint32(q,false);q+=4+dl;
+          if(q+20<=size)meta.coverBytes=v.getUint32(q+16,false);
+        }
+        p+=size;if(last)break;
+      }
+    }catch(e){/* metadata is optional */}
+    return meta;
+  }
+  function parseId3Meta(a){
+    const meta={};
+    try{
+      if(a.length<10||a[0]!==73||a[1]!==68||a[2]!==51)return meta;
+      const ver=a[3];let p=10;
+      if(a[5]&64){const es=((a[10]&127)<<21)|((a[11]&127)<<14)|((a[12]&127)<<7)|(a[13]&127);p+=es;}
+      const ids={TIT2:'title',TPE1:'artist',TALB:'album',TDRC:'date',TYER:'date'};
+      while(p+10<=a.length){
+        const id=String.fromCharCode(a[p],a[p+1],a[p+2],a[p+3]);
+        if(!/^[A-Z0-9]{4}$/.test(id))break;
+        const sz=ver>=4?((a[p+4]&127)<<21)|((a[p+5]&127)<<14)|((a[p+6]&127)<<7)|(a[p+7]&127):(a[p+4]<<24)|(a[p+5]<<16)|(a[p+6]<<8)|a[p+7];
+        if(sz<=0||p+10+sz>a.length)break;
+        if(ids[id]&&!meta[ids[id]]){
+          const d=a.subarray(p+10,p+10+sz),enc=d[0];let encName='utf-8';
+          if(enc===0)encName='windows-1252';else if(enc===1||enc===2)encName='utf-16'+(enc===2?'be':'le');
+          let txt=new TextDecoder(encName).decode(d.subarray(1)).replace(/^\ufeff/,'').replace(/\0+$/,'').replace(/\0/g,' / ');
+          if(txt)meta[ids[id]]=txt;
+        }else if(id==='APIC'&&!meta.coverEmbedded){
+          const d=a.subarray(p+10,p+10+sz);meta.coverEmbedded=true;
+          try{let k=1;while(k<d.length&&d[k])k++;meta.coverMime=new TextDecoder('latin1').decode(d.subarray(1,k))||'image/jpeg';}catch(e){meta.coverMime='image/jpeg';}
+        }
+        p+=10+sz;
+      }
+    }catch(e){/* metadata is optional */}
+    return meta;
+  }
+  function parseMp3(a){
+    if(a.length>=10&&a[0]===73&&a[1]===68&&a[2]===51)return parseId3Meta(a);
+    return {};
+  }
+
+  /* ————— Complete tag embedding for NCM (FLAC Vorbis comments / ID3v2 + cover) ————— */
+  const utf8Bytes=s=>new TextEncoder().encode(String(s));
+  const le32=n=>new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255]);
+  const be32=n=>new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]);
+  const syncsafe32=n=>new Uint8Array([(n>>>21)&127,(n>>>14)&127,(n>>>7)&127,n&127]);
+  const asciiBytes=s=>{const a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i)&255;return a;};
+  function concatBytes(parts){
+    let len=0;for(const p of parts)len+=p.length;const out=new Uint8Array(len);let at=0;
+    for(const p of parts){out.set(p,at);at+=p.length;}return out;
+  }
+  function utf16leRaw(s){const a=new Uint8Array(s.length*2);for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a[i*2]=c&255;a[i*2+1]=c>>>8;}return a;}
+  function pictureMime(d){
+    if(!d||!d.length)return '';
+    if(d[0]===0xff&&d[1]===0xd8)return 'image/jpeg';
+    if(d[0]===0x89&&d[1]===0x50&&d[2]===0x4e&&d[3]===0x47)return 'image/png';
+    if(d[0]===0x52&&d[1]===0x49&&d[2]===0x46&&d[3]===0x46&&d[8]===0x57&&d[9]===0x45)return 'image/webp';
+    if(d[0]===0x47&&d[1]===0x49&&d[2]===0x46)return 'image/gif';
+    return 'image/jpeg';
+  }
+  function pictureSize(d,mime){
+    try{
+      if(mime==='image/png'&&d.length>=24){const v=new DataView(d.buffer,d.byteOffset,d.length);return {width:v.getUint32(16,false),height:v.getUint32(20,false),depth:d[24]};}
+      if(mime==='image/jpeg'){
+        let i=2;while(i+9<d.length){
+          if(d[i]!==0xff){i++;continue;}while(d[i]===0xff)i++;const m=d[i++];
+          if(m===0xd8||m===0xd9||(m>=0xd0&&m<=0xd7)||m===0x01)continue;
+          const len=(d[i]<<8)|d[i+1];if(len<2)break;
+          if([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(m))return {width:(d[i+5]<<8)|d[i+6],height:(d[i+3]<<8)|d[i+4],depth:d[i+2]};
+          i+=len;
+        }
+      }
+    }catch(e){}
+    return {width:0,height:0,depth:0};
+  }
+  function flacPicturePayload(cover){
+    const mime=pictureMime(cover),dim=pictureSize(cover,mime),mimeB=asciiBytes(mime);
+    return concatBytes([be32(3),be32(mimeB.length),mimeB,be32(0),be32(dim.width),be32(dim.height),be32(dim.depth),be32(0),be32(cover.length),cover]);
+  }
+  function parseVorbisBlock(payload){
+    const dv=new DataView(payload.buffer,payload.byteOffset,payload.length);let q=0;
+    if(payload.length<8)return {vendor:'',comments:[]};
+    const vl=dv.getUint32(q,true);q+=4;if(q+vl>payload.length)return {vendor:'',comments:[]};
+    const vendor=new TextDecoder('utf-8').decode(payload.subarray(q,q+vl));q+=vl;
+    if(q+4>payload.length)return {vendor,comments:[]};
+    const count=dv.getUint32(q,true);q+=4;const comments=[],dec=new TextDecoder('utf-8');
+    for(let n=0;n<count&&q+4<=payload.length;n++){
+      const l=dv.getUint32(q,true);q+=4;if(q+l>payload.length)break;
+      const line=dec.decode(payload.subarray(q,q+l));q+=l;const eq=line.indexOf('=');
+      if(eq>0)comments.push([line.slice(0,eq).toUpperCase(),line.slice(eq+1)]);
+    }
+    return {vendor,comments};
+  }
+  function vorbisPayload(comments,vendor){
+    const vendorB=utf8Bytes(vendor||'Unlock Studio 1.0'),rows=[];
+    for(const [k,v] of comments){if(!k||v===undefined||v===null||String(v)==='')continue;const key=String(k).toUpperCase(),line=utf8Bytes(key+'='+String(v));rows.push(concatBytes([le32(line.length),line]));}
+    return concatBytes([le32(vendorB.length),vendorB,le32(rows.length),...rows]);
+  }
+  function tagFlac(a,fields,cover){
+    if(a.length<8||a[0]!==102||a[1]!==76||a[2]!==97||a[3]!==67)return null;
+    const hasCover=!!(cover&&cover.length);
+    let p=4,ended=false,kept=[],oldPictures=[],old={vendor:'',comments:[]};
+    while(p+4<=a.length){
+      const h=a[p],last=(h&128)!==0,type=h&127,size=(a[p+1]<<16)|(a[p+2]<<8)|a[p+3];p+=4;
+      if(p+size>a.length)return null;
+      const payload=a.subarray(p,p+size);
+      if(type===0||type===1){if(type===0)kept.push({type,payload});}
+      else if(type===4){const v=parseVorbisBlock(payload);if(v.vendor)old.vendor=v.vendor;old.comments=v.comments;}
+      else if(type===6){oldPictures.push(payload);if(!hasCover)kept.push({type,payload});}
+      else kept.push({type,payload});
+      p+=size;if(last){ended=true;break;}
+    }
+    if(!ended)return null;
+    const frames=a.subarray(p),incoming=fields.filter(([k,v])=>k&&v!==undefined&&v!==null&&String(v)!=='');
+    const replace=new Set(incoming.map(([k])=>k.toUpperCase()));if(hasCover)replace.add('METADATA_BLOCK_PICTURE');
+    const comments=incoming.map(([k,v])=>[k.toUpperCase(),String(v)]);
+    for(const [k,v] of old.comments){if(replace.has(k))continue;if(hasCover&&(k==='COVERART'||k==='COVERARTMIME'))continue;comments.push([k,v]);}
+    kept.push({type:4,payload:vorbisPayload(comments,old.vendor)});
+    if(hasCover){kept.push({type:6,payload:flacPicturePayload(cover)});}
+    // If an outer cover exists it replaced old pictures; otherwise old picture blocks were kept above.
+    let total=4;for(const b of kept)total+=4+b.payload.length;total+=frames.length;
+    const out=new Uint8Array(total);out.set(a.subarray(0,4),0);let at=4;
+    for(let i=0;i<kept.length;i++){const b=kept[i],len=b.payload.length;out[at]=b.type|(i===kept.length-1?128:0);out[at+1]=(len>>>16)&255;out[at+2]=(len>>>8)&255;out[at+3]=len&255;out.set(b.payload,at+4);at+=4+len;}
+    out.set(frames,at);return out;
+  }
+  function readId3(a){
+    if(a.length<10||a[0]!==73||a[1]!==68||a[2]!==51)return {ver:4,offset:0,frames:[]};
+    const ver=a[3],flags=a[5],size=((a[6]&127)<<21)|((a[7]&127)<<14)|((a[8]&127)<<7)|(a[9]&127);
+    let end=10+size+(ver===4&&(flags&16)?10:0);if(end>a.length)end=a.length;
+    const frames=[];if(ver!==3&&ver!==4)return {ver:4,offset:end,frames};
+    let p=10;if(flags&64&&p+4<=end){const ext=((a[p]&127)<<21)|((a[p+1]&127)<<14)|((a[p+2]&127)<<7)|(a[p+3]&127);p+=ver===3?ext:ext+4;}
+    while(p+10<=end){
+      const id=String.fromCharCode(a[p],a[p+1],a[p+2],a[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
+      const sz=ver===4?((a[p+4]&127)<<21)|((a[p+5]&127)<<14)|((a[p+6]&127)<<7)|(a[p+7]&127):(a[p+4]<<24)|(a[p+5]<<16)|(a[p+6]<<8)|a[p+7];
+      if(sz<=0||p+10+sz>end)break;frames.push({id,data:a.subarray(p+10,p+10+sz),flags:[a[p+8],a[p+9]]});p+=10+sz;
+    }
+    return {ver,offset:end,frames};
+  }
+  function id3Frame(id,payload,ver){
+    return concatBytes([asciiBytes(id),ver>=4?syncsafe32(payload.length):be32(payload.length),new Uint8Array(2),payload]);
+  }
+  function id3TextPayload(text,ver){
+    return ver>=4?concatBytes([new Uint8Array([3]),utf8Bytes(text)]):concatBytes([new Uint8Array([1,0xff,0xfe]),utf16leRaw(text)]);
+  }
+  function id3CommentPayload(text,ver){
+    return ver>=4?concatBytes([new Uint8Array([3]),asciiBytes('eng'),new Uint8Array([0]),utf8Bytes(text)]):concatBytes([new Uint8Array([1]),asciiBytes('eng'),new Uint8Array([0xff,0xfe,0,0,0xff,0xfe]),utf16leRaw(text)]);
+  }
+  function id3TxxxPayload(desc,value,ver){
+    return ver>=4?concatBytes([new Uint8Array([3]),utf8Bytes(desc),new Uint8Array([0]),utf8Bytes(value)]):concatBytes([new Uint8Array([1,0xff,0xfe]),utf16leRaw(desc),new Uint8Array([0,0,0xff,0xfe]),utf16leRaw(value)]);
+  }
+  function tagMp3(a,fields,cover,ncmJson){
+    const old=readId3(a),ver=old.ver===4?4:3,replace=new Set();
+    const fresh=[];const addText=(id,v)=>{if(v!==undefined&&v!==null&&String(v)!==''){fresh.push(id3Frame(id,id3TextPayload(String(v),ver),ver));replace.add(id);}};
+    const title=fields.find(([k])=>k==='TITLE'),artists=fields.filter(([k])=>k==='ARTIST').map(x=>x[1]),album=fields.find(([k])=>k==='ALBUM'),aa=fields.find(([k])=>k==='ALBUMARTIST'),date=fields.find(([k])=>k==='DATE'),cloud=fields.find(([k])=>k==='DESCRIPTION');
+    addText('TIT2',title&&title[1]);addText('TPE1',artists.join(' / '));addText('TPE2',aa&&aa[1]);addText('TALB',album&&album[1]);addText(ver>=4?'TDRC':'TYER',date&&date[1]);
+    if(date){replace.add('TYER');replace.add('TDRC');}
+    if(cloud&&cloud[1]){fresh.push(id3Frame('COMM',id3CommentPayload(String(cloud[1]),ver),ver));replace.add('COMM');}
+    if(ncmJson){fresh.push(id3Frame('TXXX',id3TxxxPayload('NCM_METADATA',ncmJson,ver),ver));}
+    if(cover&&cover.length){const mime=asciiBytes(pictureMime(cover));fresh.push(id3Frame('APIC',concatBytes([new Uint8Array([0]),mime,new Uint8Array([0,3,0]),cover]),ver));replace.add('APIC');}
+    const kept=[];for(const f of old.frames){if(replace.has(f.id))continue;if(f.flags[0]!==0||f.flags[1]!==0)continue;kept.push(id3Frame(f.id,f.data,ver));}
+    const body=concatBytes([...fresh,...kept]),tag=concatBytes([asciiBytes('ID3'),new Uint8Array([ver,0,0]),syncsafe32(body.length),body]);
+    return concatBytes([tag,a.subarray(old.offset)]);
+  }
+  function personNames(v){
+    const out=[];
+    if(typeof v==='string'){if(v)out.push(v);}
+    else if(Array.isArray(v)){for(const item of v){if(typeof item==='string'){if(item)out.push(item);}else if(Array.isArray(item)&&item.length)out.push(String(item[0]));else if(item&&typeof item==='object'&&item.name)out.push(String(item.name));}}
+    return out;
+  }
+  function embedNcmMetadata(out,doc,artists,albumArtists,cloudkey,cover){
+    const fields=[],add=(k,v)=>{if(v!==undefined&&v!==null&&String(v)!=='')fields.push([k,String(v)]);};
+    add('TITLE',doc.musicName);
+    for(const a of artists)add('ARTIST',a);
+    if(albumArtists.length)add('ALBUMARTIST',albumArtists.join(' / '));
+    add('ALBUM',doc.album);
+    add('DATE',doc.date||doc.year||doc.releaseDate||doc.publishTime);
+    add('GENRE',doc.genre);
+    add('TRACKNUMBER',doc.trackNumber||doc.track);
+    add('COMMENT',doc.comment);
+    let ncmJson='';try{ncmJson=JSON.stringify(doc);}catch(e){}
+    if(cloudkey)add('DESCRIPTION',cloudkey);
+    if(ncmJson)add('NCM_METADATA',ncmJson);
+    let tagged=null,format='',tagError='';
+    try{
+      if(out.length>=4&&out[0]===102&&out[1]===76&&out[2]===97&&out[3]===67){format='flac';tagged=tagFlac(out,fields,cover);}
+      else if(out.length>4&&(out[0]===73&&out[1]===68&&out[2]===51||out[0]===0xff&&(out[1]&224)===224)){format='mp3';tagged=tagMp3(out,fields,cover,ncmJson);}
+    }catch(e){tagged=null;tagError=(e&&e.stack)||String(e);}
+    return {audio:tagged||out,tagged:!!tagged,format,tagError};
+  }
+
+  /* ————— NCM ————— */
+  function decryptNcm(data,report){
+    if(data.length<10)throw new Error('NCM 文件过短');
+    report('校验 NCM 文件头',.04);
+    let p=10;
+    let blob; [blob,p]=readBlob(data,p);
+    const encKey=new Uint8Array(blob.length);for(let i=0;i<blob.length;i++)encKey[i]=blob[i]^0x64;
+    report('AES-128-ECB 解开 RC4 密钥信封',.1);
+    const keyPlain=aesUnwrap(encKey,'hzHRAmso5kInbaxW');
+    if(keyPlain.length<17)throw new Error('NCM 密钥明文不足 17 字节');
+    const rc4key=keyPlain.subarray(17);if(!rc4key.length)throw new Error('NCM 的 RC4 密钥为空');
+
+    [blob,p]=readBlob(data,p);
+    const metaXor=new Uint8Array(blob.length);for(let i=0;i<blob.length;i++)metaXor[i]=blob[i]^0x63;
+    if(metaXor.length<22)throw new Error('NCM 元数据前缀不足 22 字节');
+    let cloudkey='';for(let i=0;i<metaXor.length;i++)cloudkey+=String.fromCharCode(metaXor[i]);
+    report('还原曲目信息与封面位置',.17);
+    const jsonRaw=unpad(aesEcbDecryptRaw(decodeB64(metaXor.subarray(22)),new TextEncoder().encode("#14ljk_!\\]&0U<'(")));
+    if(jsonRaw.length<6)throw new Error('NCM 元数据明文不足 6 字节');
+    let doc;try{doc=JSON.parse(new TextDecoder('utf-8').decode(jsonRaw.subarray(6)).replace(/\0+$/,''));}catch(e){throw new Error('NCM 元数据 JSON 无法解析');}
+    const title=String(doc.musicName||''),fmt=String(doc.format||'').toLowerCase(),album=String(doc.album||'');
+    const artists=personNames(doc.artist),albumArtists=personNames(doc.albumArtist);
+    p+=9;[blob,p]=readBlob(data,p);                 // CRC32 + 5 unknown bytes + cover blob
+    const cover=new Uint8Array(blob.length);cover.set(blob);
+    const enc=data.subarray(p),out=new Uint8Array(enc.length),total=out.length;
+    report('生成 256 字节周期 RC4 变种密钥流',.22);
+    const S=new Uint8Array(256),K=new Uint8Array(256);for(let i=0;i<256;i++)S[i]=i;
+    let j=0;for(let i=0;i<256;i++){j=(j+S[i]+rc4key[i%rc4key.length])&255;const t=S[i];S[i]=S[j];S[j]=t;}
+    for(let i=0;i<256;i++){const a=(i+1)&255,b=S[(a+S[a])&255];K[i]=S[(S[a]+b)&255];}
+    let next=1<<20;
+    for(let off=0;off<total;off+=256){
+      const lim=Math.min(256,total-off);
+      for(let i=0;i<lim;i++)out[off+i]=enc[off+i]^K[i];
+      if(off>=next){report('逐字节还原 NCM 音频流',.22+.7*((off+256)/Math.max(1,total)));next+=1<<20;}
+    }
+    report('写入完整曲目信息并内嵌封面',.94);
+    const embedded=embedNcmMetadata(out,doc,artists,albumArtists,cloudkey,cover),finalAudio=embedded.audio;
+    const actualExt=(embedded.format||fmt||'mp3').toLowerCase();
+    const meta={title,artist:artists.join('、'),album,artists,albumArtist:albumArtists.join('、'),format:actualExt,tagsEmbedded:embedded.tagged,tagError:embedded.tagError||''};
+    let probe={};try{probe=actualExt==='flac'?parseFlacMeta(finalAudio):parseId3Meta(finalAudio);}catch(e){}
+    meta.coverEmbedded=!!(cover.length||probe.coverEmbedded);
+    if(meta.coverEmbedded){meta.coverMime=cover.length?pictureMime(cover):(probe.coverMime||'image/jpeg');meta.coverBytes=cover.length||probe.coverBytes||0;}
+    meta.date=doc.date||doc.year||doc.releaseDate||doc.publishTime||'';
+    const artistJoin=artists.slice(0,3).join(',');
+    return {audio:finalAudio,cover,format:actualExt,extension:actualExt,kind:'ncm',label:'NCM',meta,
+      nativeName:cleanName(title+' - '+artistJoin+'.'+(fmt||'mp3'))};
+  }
+
+  /* ————— KGM / KGMA / VPR ————— */
+  function decryptKgm(data,isVpr,report){
+    if(data.length<44)throw new Error('文件过短，不足 44 字节头部');
+    const headerLen=(data[16]|data[17]<<8|data[18]<<16|data[19]<<24)>>>0;
+    if(headerLen<44||headerLen>data.length)throw new Error('酷狗头部长度越界：'+headerLen);
+    const key17=new Uint8Array(17);key17.set(data.subarray(28,44));key17[16]=0;
+    const start=headerLen,total=data.length-start,out=new Uint8Array(total);
+    report(isVpr?'VPR 魔数 · 准备 17 字节轮换掩码':'KGM 魔数 · 准备逐位置掩码',.06);
+    let p17=0,p272=0,next=1<<20;
+    for(let i=0;i<total;i++){
+      let med=data[start+i]^key17[p17];
+      med^=(med&15)<<4;
+      let offset=i>>4,msk=0;
+      while(offset>=17){
+        msk^=TABLE1[offset%272];offset>>=4;
+        msk^=TABLE2[offset%272];offset>>=4;
+      }
+      msk^=PREDEF[p272];msk^=(msk&15)<<4;
+      let value=med^msk;if(isVpr)value^=VPR_DIFF[p17];
+      out[i]=value;
+      p17++;if(p17===17)p17=0;p272++;if(p272===272)p272=0;
+      if(i>=next){report(isVpr?'逐字节还原 VPR 音频流':'逐字节还原 KGM 音频流',.07+.85*((i+1)/Math.max(1,total)));next+=1<<20;}
+    }
+    report('嗅探明文格式并读取音频标签',.94);
+    let format='bin',ext='bin',meta={};
+    if(out[0]===102&&out[1]===76&&out[2]===97){format='flac';ext='flac';meta=parseFlacMeta(out);}
+    else if(out[0]===73&&out[1]===68&&out[2]===51){format='mp3';ext='mp3';meta=parseMp3(out);}
+    return {audio:out,format,extension:ext,kind:isVpr?'kgm-vpr':'kgm-kgm',label:isVpr?'VPR':'KGM',meta};
+  }
+
+  self.onmessage=event=>{
+    const {id,buffer}=event.data;const start=performance.now();
+    const report=(stage,progress)=>self.postMessage({type:'progress',id,stage,progress:Math.max(0,Math.min(1,progress))});
+    try{
+      const data=new Uint8Array(buffer);if(!data.length)throw new Error('文件是空的');
+      let magic='';
+      if(data.length>=9&&NCM_MAGIC.every((v,i)=>data[i]===v))magic='ncm';
+      else if(data.length>=16&&VPR_MAGIC.every((v,i)=>data[i]===v))magic='vpr';
+      else if(data.length>=16&&KGM_MAGIC.every((v,i)=>data[i]===v))magic='kgm';
+      if(!magic)throw new Error('无法识别文件头：不是 NCM、KGM 或 VPR 加密音频');
+      let result;
+      if(magic==='ncm')result=decryptNcm(data,report);
+      else result=decryptKgm(data,magic==='vpr',report);
+      result.elapsed=(performance.now()-start)/1000;
+      self.postMessage({type:'done',id,...result,audio:result.audio.buffer},[result.audio.buffer]);
+    }catch(err){
+      self.postMessage({type:'error',id,message:(err&&err.message)||String(err),elapsed:(performance.now()-start)/1000});
+    }
+  };
+}
+
+/* =====================================================================
+   Main thread — drag & drop files/folders, auto-matched source grants,
+   batch queue, progress and direct writes through the File System API
+   ===================================================================== */
+(function(){
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const drop=$('drop'),picker=$('pick'),folderPicker=$('pickFolder'),input=$('fileInput'),folderInput=$('folderInput');
+  const queueEl=$('queue'),results=$('results'),countEl=$('count'),hintEl=$('queueHint'),auto=$('autoDownload'),autoWrap=$('autoWrap');
+  const dirButton=$('dirButton'),dirButtonText=$('dirButtonText'),dirStatus=$('dirStatus'),saveNote=$('saveNote');
+  const scanInfo=$('scanInfo'),scanInfoText=$('scanInfoText'),batchProgress=$('batchProgress');
+  const SUPPORTED=/\.(ncm|kgm|kgma)$/i;
+  const jobs=new Map(),waiting=[];let seq=0,active=null,totalFiles=0;
+  let outputDir=null;const sourceDirs=[];let restoreDone=false;let sourceIssue='';
+  let worker=null,workerUrl=null;
+  try{
+    const source='('+workerRuntime.toString()+')();';
+    workerUrl=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+    worker=new Worker(workerUrl);
+  }catch(err){hintEl.textContent='此浏览器无法启动 Web Worker：'+err.message;}
+
+  const fmtBytes=n=>{if(!isFinite(n))return '';if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(n<102400?1:0)+' KB';return (n/1048576).toFixed(2)+' MB';};
+  const fmtDuration=s=>{if(!isFinite(s)||s<=0)return '';const total=Math.round(s),m=Math.floor(total/60),sec=total%60;return String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');};
+  const extOf=name=>{const m=/\.([^.]+)$/.exec(name||'');return m?m[1].toUpperCase():'AUDIO';};
+  const hexOf=buf=>Array.from(new Uint8Array(buf).slice(0,8),b=>b.toString(16).padStart(2,'0')).join('');
+  const span=(cls,text)=>{const el=document.createElement('span');el.className=cls;el.textContent=text;return el;};
+  const nextTick=()=>new Promise(resolve=>setTimeout(resolve,0));
+  const currentMode=()=>{const x=document.querySelector('input[name="saveMode"]:checked');return x?x.value:'download';};
+  const dirWriteAvailable=()=>typeof window.showDirectoryPicker==='function';
+
+  /* ————— IndexedDB: remember directory handles across reloads ————— */
+  let dbPromise=null;
+  function handleDb(){
+    if(!window.indexedDB)return Promise.reject(new Error('IndexedDB unavailable'));
+    if(!dbPromise){
+      dbPromise=new Promise((resolve,reject)=>{
+        const req=indexedDB.open('unlock-studio-handles',1);
+        req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('handles'))req.result.createObjectStore('handles');};
+        req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('IndexedDB error'));
+      }).catch(err=>{dbPromise=null;throw err;});
+    }
+    return dbPromise;
+  }
+  async function dbGet(key){
+    const db=await handleDb();
+    return new Promise((resolve,reject)=>{const tx=db.transaction('handles','readonly'),req=tx.objectStore('handles').get(key);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  }
+  async function dbSet(key,value){
+    const db=await handleDb();
+    return new Promise((resolve,reject)=>{const tx=db.transaction('handles','readwrite');tx.objectStore('handles').put(value,key);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+  }
+  async function restoreHandles(){
+    try{const saved=await dbGet('outputDir');if(saved&&saved.kind==='directory')outputDir=saved;}catch(err){}
+    try{const saved=await dbGet('sourceDirs');if(Array.isArray(saved)){for(const h of saved){if(h&&h.kind==='directory')sourceDirs.push(h);}}}catch(err){}
+    restoreDone=true;updateSaveUI();
+  }
+  const restorePromise=restoreHandles();
+  async function persist(key,value){try{await dbSet(key,value);}catch(err){/* private mode can disable persistence; the in-memory grant still works */}}
+  async function registerSourceHandle(handle){
+    for(const existing of sourceDirs){
+      try{if(typeof existing.isSameEntry==='function'&&await existing.isSameEntry(handle))return existing;}catch(err){}
+    }
+    sourceDirs.push(handle);await persist('sourceDirs',sourceDirs);updateSaveUI();return handle;
+  }
+  async function writePermission(handle){
+    if(!handle)return 'denied';
+    try{
+      if(typeof handle.queryPermission==='function'){
+        let state=await handle.queryPermission({mode:'readwrite'});
+        if(state==='granted')return state;
+        if(typeof handle.requestPermission==='function')state=await handle.requestPermission({mode:'readwrite'});
+        return state;
+      }
+      return 'granted';
+    }catch(err){return 'denied';}
+  }
+
+  /* ————— Save destination UI ————— */
+  function idleHint(){
+    const mode=currentMode();
+    if(mode==='folder')return outputDir?'将直接写入「'+outputDir.name+'」':'尚未选择保存文件夹，解密后会先回退到浏览器下载';
+    if(mode==='source'){
+      if(!dirWriteAvailable())return '当前打开方式不支持文件夹写入，将回退浏览器下载';
+      return sourceDirs.length?('已授权 '+sourceDirs.length+' 个文件夹 · 拖入音频时自动匹配并写回'):'拖入音频后自动识别原文件夹，首次只需授权一次';
+    }
+    return auto.checked?'完成后将自动下载，也可手动再次保存':'解密完成后点击右侧按钮保存';
+  }
+  function updateSaveUI(){
+    const mode=currentMode();
+    autoWrap.hidden=mode!=='download';
+    dirStatus.dataset.mode=mode;dirStatus.classList.remove('ok');saveNote.hidden=mode==='download';
+    if(mode==='download'){dirButton.hidden=true;dirStatus.textContent='浏览器默认下载位置';saveNote.hidden=true;}
+    else if(mode==='folder'){
+      dirButton.hidden=false;dirButtonText.textContent=outputDir?'更换文件夹':'选择保存文件夹';
+      if(!dirWriteAvailable()){dirStatus.textContent='此环境不支持文件夹写入';saveNote.textContent='请使用新版 Chrome / Edge，并通过 localhost 或 HTTPS 打开；当前将使用浏览器下载。';}
+      else if(outputDir){dirStatus.textContent='已选：'+outputDir.name;dirStatus.classList.add('ok');saveNote.textContent='将直接写入所选文件夹「'+outputDir.name+'」· 整文件夹导入时保留其中的子目录结构 · 已有同名输出会被更新。';}
+      else{dirStatus.textContent='尚未选择';saveNote.textContent='可直接写入本机任意可写文件夹，无需再经过浏览器下载目录。';}
+    }else{
+      dirButton.hidden=false;dirButtonText.textContent=sourceDirs.length?'添加授权文件夹':'授权原文件夹';
+      if(!dirWriteAvailable()){dirStatus.textContent='此环境不支持文件夹写入';saveNote.textContent='请使用新版 Chrome / Edge，并通过 localhost 或 HTTPS 打开；当前将使用浏览器下载。';}
+      else if(sourceDirs.length){
+        dirStatus.textContent=sourceDirs.length===1?'已授权：'+sourceDirs[0].name:'已授权 '+sourceDirs.length+' 个文件夹';dirStatus.classList.add('ok');dirStatus.title=sourceDirs.map(h=>h.name).join('\n');
+        saveNote.textContent='拖入音频或文件夹时会自动在这些已授权的文件夹中匹配，并写回原文件旁的同一级目录 · 无需再次点击授权。未匹配到的新位置会再请求一次授权。';
+      }else{dirStatus.textContent='待授权 · 拖入时自动识别';saveNote.textContent='直接拖入音频或文件夹即可：首次会自动打开一次文件夹授权，请选中它们所在的文件夹。授权会被记住，以后自动识别并写回原目录，原加密文件保持不动。';}
+    }
+    dirStatus.title=dirStatus.textContent;
+    if(totalFiles)hintEl.textContent=idleHint();
+  }
+  async function chooseDirectory(kind){
+    if(!dirWriteAvailable()){updateSaveUI();return null;}
+    try{
+      let handle;
+      try{
+        const options={id:kind==='source'?'unlock-source':'unlock-output',mode:'readwrite',startIn:kind==='folder'&&outputDir?outputDir:'desktop'};
+        handle=await window.showDirectoryPicker(options);
+      }catch(err){if(err&&err.name==='AbortError')return null;throw err;}
+      if(await writePermission(handle)!=='granted')throw new Error('未获得文件夹写入权限');
+      if(kind==='source')await registerSourceHandle(handle);
+      else{outputDir=handle;await persist('outputDir',handle);}
+      updateSaveUI();return handle;
+    }catch(err){
+      dirStatus.classList.remove('ok');dirStatus.textContent='授权失败：'+((err&&err.message)||err);dirStatus.title=dirStatus.textContent;return null;
+    }
+  }
+  let autoGrantPromise=null;
+  function tryAutoSourceGrant(){
+    if(currentMode()!=='source')return null;
+    if(!dirWriteAvailable()){sourceIssue='unsupported';return null;}
+    if(autoGrantPromise)return autoGrantPromise;
+    let raw;
+    try{raw=window.showDirectoryPicker({id:'unlock-source',mode:'readwrite',startIn:sourceDirs.length?sourceDirs[0]:'desktop'});}
+    catch(err){sourceIssue=(err&&err.name==='AbortError')?'cancel':'blocked';return null;}
+    autoGrantPromise=(async()=>{
+      try{const handle=await raw;await registerSourceHandle(handle);sourceIssue='';return handle;}
+      catch(err){sourceIssue=(err&&err.name==='AbortError')?'cancel':'blocked';return null;}
+      finally{autoGrantPromise=null;}
+    })();
+    return autoGrantPromise;
+  }
+
+  /* ————— Recursive indexing of authorized folders (name + size matching) ————— */
+  async function indexDirectory(root){
+    const records=[];
+    async function walk(dir,prefix){
+      let it;
+      try{it=dir.entries();}catch(err){return;}
+      for await(const entry of it){
+        const name=entry[0],handle=entry[1];
+        if(handle.kind==='directory'){
+          if(name==='$RECYCLE.BIN'||name==='System Volume Information')continue;
+          await walk(handle,prefix+name+'/');
+        }else if(handle.kind==='file'&&SUPPORTED.test(name)){
+          try{const f=await handle.getFile();records.push({root,dir:root,name:f.name,lower:f.name.toLowerCase(),size:f.size,lastModified:f.lastModified,rel:prefix+f.name});}catch(err){}
+        }
+      }
+    }
+    await walk(root,'');return records;
+  }
+  async function resolveSourceTargets(items){
+    const targets=new Array(items.length).fill(null);let matched=0;
+    if(!items.length||!sourceDirs.length)return {targets,matched};
+    const records=[];
+    for(const dir of sourceDirs){
+      const permission=await writePermission(dir);
+      if(permission!=='granted')continue;
+      try{records.push(...await indexDirectory(dir));}catch(err){}
+    }
+    if(!records.length)return {targets,matched};
+    const buckets=new Map();
+    for(const rec of records){const key=rec.lower+'|'+rec.size;let arr=buckets.get(key);if(!arr){arr=[];buckets.set(key,arr);}arr.push(rec);}
+    for(let i=0;i<items.length;i++){
+      const item=items[i],key=item.file.name.toLowerCase()+'|'+item.file.size,cands=buckets.get(key);
+      if(!cands||!cands.length)continue;
+      let best=null,bestDelta=Infinity;
+      for(const rec of cands){
+        let delta=(typeof rec.lastModified==='number'&&typeof item.file.lastModified==='number')?Math.abs(rec.lastModified-item.file.lastModified):0;
+        // If a whole folder was imported, prefer the candidate with the same path under the authorized root.
+        if(item.folderRoot){const preferred=item.innerPath||'';if(preferred&&(rec.rel===preferred||rec.rel.endsWith('/'+preferred)))delta-=1e12;}
+        if(delta<bestDelta){bestDelta=delta;best=rec;}
+      }
+      if(best){targets[i]={dir:best.dir,rel:best.rel,lastModified:best.lastModified};matched++;}
+    }
+    return {targets,matched};
+  }
+
+  /* ————— Input normalization ————— */
+  function normalizeRel(p){return String(p||'').replace(/\\/g,'/').replace(/^\/+/,'');}
+  function innerPathOf(item){
+    const rel=normalizeRel(item.relPath||item.file.name);
+    if(item.folderRoot&&rel.startsWith(item.folderRoot+'/'))return rel.slice(item.folderRoot.length+1);
+    return rel;
+  }
+  function itemsFromFileList(files,fromFolder){
+    const items=[],roots=new Set();let ignored=0;
+    for(const file of Array.from(files||[])){
+      const relPath=normalizeRel(file.webkitRelativePath||file.name);
+      const parts=relPath.split('/');
+      const folder=!!fromFolder&&parts.length>1;
+      if(folder){
+        roots.add(parts[0]);
+        if(!SUPPORTED.test(file.name)){ignored++;continue;}
+        items.push({file,relPath,folderRoot:parts[0],innerPath:parts.slice(1).join('/')});
+      }else items.push({file,relPath:parts[parts.length-1]||file.name,folderRoot:'',innerPath:file.name});
+    }
+    items.sort((a,b)=>a.relPath.localeCompare(b.relPath,'zh-Hans-CN',{numeric:true}));
+    return {items,info:{roots:[...roots],ignored,errors:0}};
+  }
+  function snapshotDrop(dataTransfer){
+    const entries=[];
+    try{
+      for(const item of Array.from(dataTransfer.items||[])){
+        if(item.kind!=='file'||typeof item.webkitGetAsEntry!=='function')continue;
+        try{const entry=item.webkitGetAsEntry();if(entry)entries.push(entry);}catch(err){}
+      }
+    }catch(err){}
+    return {entries,files:Array.from(dataTransfer.files||[])};
+  }
+  async function collectDropped(snapshot){
+    const items=[],roots=new Set(),info={roots,ignored:0,errors:0};
+    const readAll=reader=>new Promise((resolve,reject)=>reader.readEntries(resolve,reject));
+    let sinceYield=0;
+    function progress(){if(items.length&&items.length%4===0)showScanProgress('正在递归扫描文件夹… 已发现 '+items.length+' 首',items.length);}
+    async function walkDir(dirEntry,prefix,rootName){
+      let reader;try{reader=dirEntry.createReader();}catch(err){info.errors++;return;}
+      while(true){
+        let batch;try{batch=await readAll(reader);}catch(err){info.errors++;break;}
+        if(!batch.length)break;
+        batch.sort((a,b)=>String(a.name).localeCompare(String(b.name),'zh-Hans-CN',{numeric:true}));
+        for(const child of batch){
+          if(child.isDirectory){await walkDir(child,prefix+child.name+'/',rootName);}
+          else if(child.isFile){
+            if(!SUPPORTED.test(child.name)){info.ignored++;continue;}
+            try{
+              const file=await new Promise((resolve,reject)=>child.file(resolve,reject));
+              const rel=prefix+child.name;items.push({file,relPath:rel,folderRoot:rootName,innerPath:rel.slice(rootName.length+1)});progress();
+            }catch(err){info.errors++;}
+          }
+          if(++sinceYield>=12){sinceYield=0;await nextTick();}
+        }
+      }
+    }
+    for(const entry of snapshot.entries){
+      if(entry.isDirectory){roots.add(entry.name);await walkDir(entry,entry.name+'/',entry.name);}
+      else if(entry.isFile){
+        if(!SUPPORTED.test(entry.name)){info.ignored++;continue;}
+        try{
+          const file=await new Promise((resolve,reject)=>entry.file(resolve,reject));
+          items.push({file,relPath:entry.name,folderRoot:'',innerPath:entry.name});
+        }catch(err){info.errors++;}
+      }
+    }
+    items.sort((a,b)=>a.relPath.localeCompare(b.relPath,'zh-Hans-CN',{numeric:true}));
+    info.roots=[...roots];return {items,info};
+  }
+
+  /* ————— UI status helpers ————— */
+  let scanDepth=0;
+  function showScanProgress(label,found){
+    results.classList.add('on');batchProgress.hidden=true;
+    countEl.textContent=found>0?('已发现 '+found+' 首'):'正在扫描…';hintEl.textContent=label;
+  }
+  function hideScanInfo(){scanInfo.hidden=true;}
+  function showScanInfo(info,added,queued){
+    const roots=Array.from(info.roots||[]);const parts=[];
+    if(roots.length)parts.push('文件夹「'+roots.join('」「')+'」：找到 '+added+' 首可解密的音频');
+    else parts.push('找到 '+added+' 首可处理的音频');
+    if(info.ignored)parts.push('已忽略 '+info.ignored+' 个非目标文件');
+    if(info.errors)parts.push(info.errors+' 个条目读取失败');
+    if(added===0)parts.push('未发现 .ncm / .kgm / .kgma，未加入队列');
+    else if(queued&&queued!==added)parts.push('本次新加入 '+added+' 首');
+    scanInfoText.textContent=parts.join(' · ');scanInfo.className='scan-info'+(added===0?' warn':'');scanInfo.hidden=false;
+  }
+  function updateBatchProgress(){
+    const all=Array.from(jobs.values());
+    if(all.length>1){const finished=all.filter(j=>j.status==='done'||j.status==='error').length;batchProgress.hidden=false;batchProgress.textContent=(finished===all.length?'已处理 ':'处理中 ')+finished+' / '+all.length;}
+    else batchProgress.hidden=true;
+  }
+
+  /* ————— Job cards and worker dispatch ————— */
+  function iconSvg(){return '<svg viewBox="0 0 24 24" fill="none"><path d="M9 17V6.2l9-1.7v11" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><ellipse cx="6.7" cy="17" rx="2.5" ry="2" stroke="currentColor" stroke-width="1.6"/><ellipse cx="15.7" cy="15.3" rx="2.5" ry="2" stroke="currentColor" stroke-width="1.6"/></svg>';}
+  function makeJob(item,mode,target){
+    const file=item.file,id=++seq;totalFiles++;
+    const el=document.createElement('article');el.className='job active';el.dataset.id=id;
+    el.innerHTML='<div class="job-bar"></div><div class="job-inner">'+
+      '<div class="job-icon">'+iconSvg()+'</div>'+
+      '<div class="job-main"><p class="job-name"></p><div class="job-sub"></div><div class="job-status"><span class="spinner"></span><svg class="status-ico ok" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.6" stroke="currentColor" stroke-width="1.2"/><path d="m4.8 8.1 2.1 2.1 4.3-4.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="status-ico bad" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.6" stroke="currentColor" stroke-width="1.2"/><path d="m5.5 5.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><span class="status-text">等待处理…</span></div><div class="job-meta"></div><div class="job-result"><span>输出</span><code class="out-name"></code><span class="out-info"></span></div></div>'+
+      '<div class="job-actions"><button class="download" type="button"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0L5.2 7.3M8 10l2.8-2.7M3 11.8v1.3h10v-1.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>下载</span></button><button class="remove" type="button" title="移出列表" aria-label="移出列表"><svg viewBox="0 0 16 16" fill="none"><path d="m4 4 8 8m0-8-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button></div></div>';
+    el.querySelector('.job-name').textContent=file.name;
+    const sub=el.querySelector('.job-sub');sub.append(span('',extOf(file.name)),span('dot',''),span('',fmtBytes(file.size)));
+    if(item.folderRoot){sub.append(span('dot',''),span('job-folder',(()=>{const p=innerPathOf(item).split('/');return p.length>1?p.slice(0,-1).join(' / '):item.folderRoot;})()));}
+    const job={id,file,item,el,status:'active',url:null,outName:'',mode,target:mode==='source'?target:null,dirSnapshot:mode==='folder'?outputDir:null,folderRoot:item.folderRoot||'',innerPath:innerPathOf(item),savedTo:null,savedRel:null};
+    el.querySelector('.remove').addEventListener('click',()=>removeJob(job));
+    el.querySelector('.download').addEventListener('click',()=>triggerDownload(job));
+    jobs.set(id,job);queueEl.appendChild(el);waiting.push(job);
+    countEl.textContent=totalFiles+' 个文件';updateBatchProgress();
+    return job;
+  }
+  function status(job,text,progress){
+    job.el.querySelector('.status-text').textContent=text;
+    if(typeof progress==='number')job.el.querySelector('.job-bar').style.width=(Math.max(0,Math.min(1,progress))*100).toFixed(2)+'%';
+  }
+  async function pump(){
+    if(active||!waiting.length||!worker)return;
+    active=waiting.shift();const job=active;status(job,'正在读取文件到本机内存…',.015);
+    try{
+      const buffer=await job.file.arrayBuffer();
+      if(active!==job)return;
+      status(job,'识别加密头与格式…',.035);
+      worker.postMessage({type:'decrypt',id:job.id,buffer},[buffer]);
+    }catch(err){finishError(job,'读取文件失败：'+err.message);}
+  }
+  function triggerDownload(job){
+    if(!job.url)return;
+    const a=document.createElement('a');a.href=job.url;a.download=job.outName;a.style.display='none';document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),500);
+    job.downloaded=true;
+  }
+  function addMeta(job,label,value,tag){
+    if(!value)return;const chip=span('meta-chip'+(tag?' tag':''),'');const b=document.createElement('b');b.textContent=value;chip.append(document.createTextNode(label+' '),b);job.el.querySelector('.job-meta').appendChild(chip);
+  }
+
+  /* ————— Destination writes (nested paths are relative to the authorized root) ————— */
+  const reservations=new WeakMap();
+  function reserveOutput(dir,rel,jobId){
+    let used=reservations.get(dir);if(!used){used=new Map();reservations.set(dir,used);}
+    const cut=rel.lastIndexOf('/'),dirPart=cut>=0?rel.slice(0,cut+1):'',fileName=rel.slice(cut+1),dot=fileName.lastIndexOf('.');
+    const base=dot>0?fileName.slice(0,dot):fileName,ext=dot>0?fileName.slice(dot):'';
+    let candidate=rel,n=2;while(used.has(candidate)&&used.get(candidate)!==jobId){candidate=dirPart+base+' ('+(n++)+')'+ext;}
+    used.set(candidate,jobId);return candidate;
+  }
+  function releaseOutput(dir,rel,jobId){const used=reservations.get(dir);if(used&&used.get(rel)===jobId)used.delete(rel);}
+  function relativeOutput(job,ext){
+    let rel;
+    if(job.mode==='source')rel=job.target?job.target.rel:job.outName;
+    else if(job.mode==='folder')rel=job.folderRoot?job.innerPath:job.outName;
+    else rel=job.outName;
+    rel=rel.replace(/\.[^./\\]+$/,'.'+ext).replace(/\\/g,'/').split('/').filter(s=>s&&s!=='.'&&s!=='..').join('/');
+    return rel||job.outName;
+  }
+  async function saveIntoDirectory(dir,rel,blob){
+    const parts=rel.split('/').filter(Boolean),name=parts.pop();if(!name)throw new Error('输出文件名为空');
+    let parent=dir;for(const seg of parts)parent=await parent.getDirectoryHandle(seg,{create:true});
+    const fileHandle=await parent.getFileHandle(name,{create:true});
+    const writable=await fileHandle.createWritable();
+    try{await writable.write(blob);await writable.close();}catch(err){try{await writable.abort();}catch(e){}throw err;}
+    return rel;
+  }
+  function sourceMissText(){
+    if(sourceIssue==='unsupported')return '当前打开方式不支持文件夹写入，已回退浏览器下载';
+    if(sourceIssue==='cancel')return '未完成原文件夹授权，已回退浏览器下载';
+    if(sourceIssue==='blocked')return '浏览器未允许自动授权，已回退浏览器下载；可点「授权原文件夹」后重试';
+    return '未在已授权文件夹中匹配到原文件，已回退浏览器下载';
+  }
+
+  async function finishDone(job,msg){
+    const ext=msg.extension||msg.format||'bin',mime=ext==='flac'?'audio/flac':ext==='mp3'?'audio/mpeg':'application/octet-stream';
+    const blob=new Blob([msg.audio],{type:mime});job.url=URL.createObjectURL(blob);job.blob=blob;
+    const stem=(job.file.name.replace(/\.[^.]+$/,'')||job.file.name).replace(/[\\/:*?"<>|]/g,'_');
+    job.outName=stem+'.'+ext;job.status='done';
+    job.el.classList.remove('active');job.el.classList.add('done');
+    const kind=msg.kind||'kgm-kgm';if(kind==='kgm-vpr')job.el.classList.add('vpr');if(kind==='ncm')job.el.classList.add('ncm');
+    job.el.querySelector('.job-icon').innerHTML='';job.el.querySelector('.job-icon').textContent=msg.label||'KGM';
+    const elapsed=Number(msg.elapsed||0);
+    status(job,'解密完成 · 用时 '+(elapsed<0.01?'< 0.01':elapsed.toFixed(2))+' 秒',1);
+    const sub=job.el.querySelector('.job-sub');sub.textContent='';
+    const outFmt=(ext||'bin').toUpperCase();sub.append(span('',outFmt+' 明文'),span('dot',''),span('',fmtBytes(msg.audio.byteLength)),span('dot',''),span('',msg.label+' 路径'));
+    if(job.folderRoot){const p=job.innerPath.split('/');sub.append(span('dot',''),span('job-folder',p.length>1?p.slice(0,-1).join(' / '):job.folderRoot));}
+    const m=msg.meta||{};
+    if(m.title)addMeta(job,'曲名',m.title,true);
+    if(m.artist)addMeta(job,'艺人',m.artist,true);
+    if(m.album)addMeta(job,'专辑',m.album,true);
+    if(m.albumArtist)addMeta(job,'专辑艺人',m.albumArtist,true);
+    if(m.date)addMeta(job,'日期',m.date,false);
+    const dur=fmtDuration(m.duration);if(dur)addMeta(job,'时长',dur,false);
+    if(m.sampleRate)addMeta(job,'规格',(m.sampleRate/1000).toFixed(m.sampleRate%1000?1:0)+' kHz · '+m.bits+' bit · '+m.channels+' 声道',false);
+    if(m.coverEmbedded){const coverType=(m.coverMime||'image/jpeg')==='image/png'?'PNG':((m.coverMime||'').includes('webp')?'WebP':'JPEG');addMeta(job,'封面',coverType+(m.coverBytes?' · '+fmtBytes(m.coverBytes):'')+' · 已内嵌',true);}
+    else if(kind!=='ncm')addMeta(job,'封面','原文件未内嵌',false);
+    if(kind==='ncm'&&m.tagsEmbedded)addMeta(job,'元数据','完整写入'+(m.coverEmbedded?' · 含封面':''),true);
+    if(msg.nativeName&&msg.nativeName!==job.outName)addMeta(job,'原生命名',msg.nativeName,false);
+    job.el.querySelector('.out-name').textContent=job.outName;
+    let info=outFmt+' · '+fmtBytes(blob.size);
+    try{if(window.crypto&&crypto.subtle){const h=await crypto.subtle.digest('SHA-256',msg.audio);info+=' · SHA-256 '+hexOf(h)+'…';}}catch(e){}
+    job.el.querySelector('.out-info').textContent=info;job.el.querySelector('.download span').textContent='下载 '+outFmt;
+
+    // Destination is fixed per job at enqueue time so changing the radio mid-batch cannot scatter a batch.
+    let dir=null;if(job.mode==='folder')dir=job.dirSnapshot||outputDir;else if(job.mode==='source')dir=job.target?job.target.dir:null;
+    if(dir){
+      let reservedRel=null;
+      try{
+        let rel=relativeOutput(job,ext);rel=reserveOutput(dir,rel,job.id);reservedRel=rel;
+        await saveIntoDirectory(dir,rel,blob);job.savedTo=dir.name;job.savedRel=rel;
+        job.el.querySelector('.out-name').textContent=rel;
+        status(job,'解密完成 · 用时 '+(elapsed<0.01?'< 0.01':elapsed.toFixed(2))+' 秒 · 已写入「'+rel+'」',1);
+        addMeta(job,'已写入',dir.name+' / '+rel,true);
+        job.el.querySelector('.download span').textContent='另存 '+outFmt;
+        hintEl.textContent='已写入「'+dir.name+' / '+rel+'」；仍可点击卡片上的按钮另存一份';
+      }catch(err){
+        if(reservedRel)releaseOutput(dir,reservedRel,job.id);
+        status(job,'已解密，但写入文件夹失败：'+((err&&err.message)||err),1);
+        addMeta(job,'写入失败',String((err&&err.message)||err),false);hintEl.textContent='写入失败，可点击下载按钮改为保存到浏览器下载目录';
+        if(auto.checked)triggerDownload(job);
+      }
+    }else if(auto.checked){
+      triggerDownload(job);
+      if(job.mode==='source'){hintEl.textContent=sourceMissText();addMeta(job,'保存位置',sourceMissText().replace('，已回退浏览器下载','').replace('；可点「授权原文件夹」后重试','')+' · 已回退浏览器下载',false);}
+      else if(job.mode==='folder'&&!dir){hintEl.textContent='尚未选择保存文件夹，已回退到浏览器下载目录';addMeta(job,'保存位置','未选文件夹 · 已回退浏览器下载',false);}
+      else hintEl.textContent='已自动下载；若浏览器拦截，可点击结果卡片上的下载按钮';
+    }
+    updateBatchProgress();active=null;pump();
+  }
+  function finishError(job,message){
+    job.status='error';job.el.classList.remove('active');job.el.classList.add('error');
+    job.el.querySelector('.job-icon').innerHTML='';job.el.querySelector('.job-icon').textContent='ERR';status(job,message,1);
+    updateBatchProgress();active=null;pump();
+  }
+  function removeJob(job){
+    if(job.url)URL.revokeObjectURL(job.url);job.el.remove();jobs.delete(job.id);totalFiles=Math.max(0,totalFiles-1);
+    countEl.textContent=totalFiles+' 个文件';updateBatchProgress();
+    if(!totalFiles&&scanInfo.hidden){results.classList.remove('on');hintEl.textContent='解密完成后点击右侧按钮保存';}
+  }
+  if(worker){
+    worker.onmessage=ev=>{
+      const msg=ev.data,job=jobs.get(msg.id);if(!job||active!==job)return;
+      if(msg.type==='progress'){status(job,msg.stage+'…',msg.progress);}
+      else if(msg.type==='done'){finishDone(job,msg).catch(err=>finishError(job,'整理输出失败：'+(err&&err.message||err)));}
+      else if(msg.type==='error'){finishError(job,msg.message);}
+    };
+    worker.onerror=ev=>{if(active)finishError(active,'解密线程异常：'+(ev.message||'未知错误'));};
+  }
+
+  /* ————— Ingestion: scan → authorize/match → enqueue in responsive chunks ————— */
+  async function processInputs(items,info,opts={}){
+    const mode=currentMode();let grantPromise=opts.grantPromise||null;
+    if(opts.kind==='folder')showScanProgress('正在整理文件夹并识别授权…',items.length);
+    else if(mode==='source'&&grantPromise){results.classList.add('on');hintEl.textContent='正在识别原文件夹授权…';}
+    try{
+      await restorePromise;
+      if(opts.kind==='folder'&&!opts.fromScan)showScanInfo(info,items.length,false); // updated with the final count below
+      let targets=null;
+      if(mode==='folder'&&outputDir){const perm=await writePermission(outputDir);if(perm!=='granted'){/* finishDone reports the write failure and falls back */}}
+      if(mode==='source'){
+        if(!sourceDirs.length&&!grantPromise&&!opts.noAutoGrant)grantPromise=tryAutoSourceGrant();
+        // If the picker was opened synchronously on drop, let it finish while we index remembered folders.
+        let result=await resolveSourceTargets(items);
+        if(result.matched<items.length&&!grantPromise&&dirWriteAvailable())grantPromise=tryAutoSourceGrant();
+        if(grantPromise){await grantPromise;result=await resolveSourceTargets(items);}
+        targets=result.targets || new Array(items.length).fill(null);
+        if(result.matched===items.length)sourceIssue='';else if(!sourceIssue)sourceIssue=sourceDirs.length?'not-found':'';
+      }
+      const queuedBefore=totalFiles;let added=0;
+      for(let i=0;i<items.length;i+=24){
+        const end=Math.min(items.length,i+24);
+        for(let k=i;k<end;k++){makeJob(items[k],mode,mode==='source'?(targets?targets[k]:null):null);added++;}
+        if(end<items.length)await nextTick();
+      }
+      if(opts.kind==='folder'){showScanInfo(info,added,true);hintEl.textContent=added?('文件夹扫描完成 · 已加入 '+added+' 首 · 队列共 '+totalFiles+' 个文件'):'未找到可解密的音频，支持 .ncm / .kgm / .kgma';}
+      else{
+        hideScanInfo();
+        if(mode==='source'&&added&&targets&&targets.every(Boolean))hintEl.textContent='已自动识别原文件夹并获授权 · 成品将写回原目录';
+        else hintEl.textContent=idleHint();
+      }
+      results.classList.add('on');countEl.textContent=totalFiles+' 个文件';updateBatchProgress();
+      if(totalFiles===1&&added===1&&queuedBefore===0)setTimeout(()=>{const first=queueEl.querySelector('.job');if(first)first.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});},120);
+      pump();
+    }catch(err){
+      if(active===null&&!waiting.length)hintEl.textContent='处理输入失败：'+((err&&err.message)||err);
+      else console.error(err);
+    }
+  }
+  let ingestChain=Promise.resolve();
+  function scheduleIngest(task){ingestChain=ingestChain.then(task,task).catch(err=>{console.error(err);hintEl.textContent='处理输入失败：'+((err&&err.message)||err);});}
+
+  /* ————— Event wiring ————— */
+  dirButton.addEventListener('click',()=>chooseDirectory(currentMode()==='source'?'source':'folder'));
+  document.querySelectorAll('input[name="saveMode"]').forEach(r=>r.addEventListener('change',updateSaveUI));
+  picker.addEventListener('click',e=>{e.stopPropagation();input.click();});
+  folderPicker.addEventListener('click',e=>{e.stopPropagation();folderInput.click();});
+  drop.addEventListener('click',()=>input.click());
+  drop.addEventListener('keydown',e=>{if(e.target!==drop)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
+  input.addEventListener('change',()=>{
+    const files=Array.from(input.files||[]);input.value='';if(!files.length)return;
+    const grant=(restoreDone&&currentMode()==='source'&&!sourceDirs.length)?tryAutoSourceGrant():null;
+    scheduleIngest(()=>processInputs(itemsFromFileList(files,false).items,{roots:[],ignored:0,errors:0},{grantPromise:grant}));
+  });
+  folderInput.addEventListener('change',()=>{
+    const files=Array.from(folderInput.files||[]);folderInput.value='';if(!files.length)return;
+    const parsed=itemsFromFileList(files,true);
+    const grant=(restoreDone&&currentMode()==='source'&&!sourceDirs.length)?tryAutoSourceGrant():null;
+    scheduleIngest(()=>processInputs(parsed.items,parsed.info,{kind:'folder',grantPromise:grant}));
+  });
+
+  // Whole-window drag & drop. Entries are captured synchronously; directory traversal is asynchronous.
+  let dragDepth=0;
+  const hasFiles=e=>e.dataTransfer&&Array.from(e.dataTransfer.types||[]).includes('Files');
+  const clearDrag=()=>{dragDepth=0;drop.classList.remove('dragging');document.body.classList.remove('global-drag');};
+  window.addEventListener('dragenter',e=>{if(document.body.classList.contains('wb-mode-alac'))return;if(!hasFiles(e))return;e.preventDefault();dragDepth++;drop.classList.add('dragging');document.body.classList.add('global-drag');});
+  window.addEventListener('dragover',e=>{if(document.body.classList.contains('wb-mode-alac'))return;if(!hasFiles(e))return;e.preventDefault();e.dataTransfer.dropEffect='copy';});
+  window.addEventListener('dragleave',e=>{if(document.body.classList.contains('wb-mode-alac'))return;if(!hasFiles(e))return;dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)clearDrag();});
+  window.addEventListener('drop',e=>{
+    if(document.body.classList.contains('wb-mode-alac'))return;
+    if(!e.dataTransfer)return;e.preventDefault();clearDrag();
+    const snapshot=snapshotDrop(e.dataTransfer);if(!snapshot.entries.length&&!snapshot.files.length)return;
+    // Open the one-time picker while the drop gesture is active. Already-authorized folders never prompt again.
+    const grant=(restoreDone&&currentMode()==='source'&&!sourceDirs.length)?tryAutoSourceGrant():null;
+    scheduleIngest(async()=>{
+      let items,info;
+      if(snapshot.entries.length){
+        showScanProgress('正在递归扫描拖入的文件夹…',0);
+        const parsed=await collectDropped(snapshot);items=parsed.items;info=parsed.info;
+        await processInputs(items,info,{kind:'folder',fromScan:true,grantPromise:grant});
+      }else{
+        const parsed=itemsFromFileList(snapshot.files,false);items=parsed.items;info={roots:[],ignored:0,errors:0};
+        await processInputs(items,info,{grantPromise:grant});
+      }
+    });
+  });
+
+  // Restore remembered handles asynchronously; first paint stays immediate.
+  updateSaveUI();
+})();
+</script>
+
+<!-- ══════════ 左侧中部：流光模式切换 ══════════ -->
+<button class="wb-mode-switch" id="wbModeSwitch" type="button" aria-label="切换到 ALAC 无损转换" aria-pressed="false" title="切换到 ALAC 无损转换">
+  <span class="wb-sw-icon wb-sw-icon-note" aria-hidden="true">
+    <svg viewBox="0 0 64 64" fill="none"><path d="M25 44V18.5c0-1.1.8-2 1.8-2.2l21-4.6c1.4-.3 2.7.7 2.7 2.1V39" stroke="currentColor" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="18.2" cy="44.6" rx="8.2" ry="6.3" transform="rotate(-14 18.2 44.6)" fill="currentColor"/><ellipse cx="43.8" cy="39.4" rx="8.2" ry="6.3" transform="rotate(-14 43.8 39.4)" fill="currentColor"/></svg>
+  </span>
+  <span class="wb-sw-icon wb-sw-icon-unlock" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none"><rect x="5" y="10.6" width="14" height="10.4" rx="3.2" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.6V7.9a4 4 0 0 1 7.7-1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="15.8" r="1.45" fill="currentColor"/></svg>
+  </span>
+  <span class="wb-sw-text wb-sw-text-alac" aria-hidden="true">ALAC</span>
+  <span class="wb-sw-text wb-sw-text-decrypt" aria-hidden="true">解密</span>
+  <span class="wb-sw-spark" aria-hidden="true"></span>
+</button>
+
+<!-- ══════════ ALAC 无损转换工作台 · 红白 Apple 风 ══════════ -->
+<div class="alac-app" id="alacApp" hidden>
+  <div class="alac-shell">
+    <header class="alac-top">
+      <div class="alac-brand">
+        <span class="alac-logo" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none"><path d="M25 44V18.5c0-1.1.8-2 1.8-2.2l21-4.6c1.4-.3 2.7.7 2.7 2.1V39" stroke="currentColor" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="18.2" cy="44.6" rx="8.2" ry="6.3" transform="rotate(-14 18.2 44.6)" fill="currentColor"/><ellipse cx="43.8" cy="39.4" rx="8.2" ry="6.3" transform="rotate(-14 43.8 39.4)" fill="currentColor"/></svg>
+        </span>
+        <div>
+          <div class="alac-brand-name">音乐工作台</div>
+          <div class="alac-brand-sub">ALAC LOSSLESS STUDIO</div>
+        </div>
+      </div>
+      <div class="alac-top-right">
+        <button class="alac-engine-pill" id="alacEnginePill" type="button" data-state="loading" title="点击重新检测本地引擎">
+          <i></i><span id="alacEngineText">正在检测本地引擎…</span>
+        </button>
+        <span class="alac-privacy">仅在本机处理 · 不上传云端</span>
+      </div>
+    </header>
+
+    <div class="alac-hero">
+      <div class="alac-eyebrow">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 17V7.4l8-1.5v9.3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="7.2" cy="17.1" rx="2.7" ry="2.1" fill="currentColor"/><ellipse cx="15.2" cy="15.7" rx="2.7" ry="2.1" fill="currentColor"/></svg>
+        Apple Lossless · ALAC
+      </div>
+      <h1>无损，<span class="alac-red">原汁原味。</span></h1>
+      <p>把喜欢的音乐转成 Apple Lossless。封面、歌词与每一项标签完整保留；600×600 及以上的封面统一整理为不超过 300 KB 的 600×600 JPEG，小封面原封不动。</p>
+      <div class="alac-chips">
+        <span>ALAC 真正无损</span>
+        <span>封面智能压缩</span>
+        <span>元数据完整随行</span>
+        <span>本机离线转换</span>
+      </div>
+    </div>
+
+    <section class="alac-drop" id="alacDrop" tabindex="0" role="button" aria-label="选择、拖入音频文件或文件夹开始 ALAC 转换">
+      <div class="alac-drop-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" fill="none"><path d="M25 44V18.5c0-1.1.8-2 1.8-2.2l21-4.6c1.4-.3 2.7.7 2.7 2.1V39" stroke="currentColor" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="18.2" cy="44.6" rx="8.2" ry="6.3" transform="rotate(-14 18.2 44.6)" fill="currentColor"/><ellipse cx="43.8" cy="39.4" rx="8.2" ry="6.3" transform="rotate(-14 43.8 39.4)" fill="currentColor"/></svg>
+      </div>
+      <h2>把音乐拖到这里</h2>
+      <p>从 FLAC、WAV、AIFF 到 MP3、AAC——<strong>转成 Apple Lossless（ALAC）</strong>，放进任何一台苹果设备都能原味播放。</p>
+      <div class="alac-pick-row">
+        <button class="alac-btn alac-btn-primary" id="alacPickFiles" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.2v9.2m0 0L6.6 9M10 12.4l3.4-3.4M3.6 14.7v1.1a1.2 1.2 0 0 0 1.2 1.2h10.4a1.2 1.2 0 0 0 1.2-1.2v-1.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          选择音频文件
+        </button>
+        <button class="alac-btn alac-btn-ghost" id="alacPickFolder" type="button">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M2.6 6.1h5l1.6 2h8.2v6.8a1.3 1.3 0 0 1-1.3 1.3H3.9a1.3 1.3 0 0 1-1.3-1.3V6.1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M2.6 7.9V5a1.1 1.1 0 0 1 1.1-1.1h3.4l1.6 2.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M10 10.4v3.8m-1.9-1.9h3.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          选择整个文件夹
+        </button>
+      </div>
+      <div class="alac-formats">
+        <span class="red">FLAC</span><span>WAV</span><span>AIFF</span><span>ALAC</span><span>M4A</span><span>MP3</span><span>AAC</span><span>OGG</span><span>OPUS</span><span>APE</span><span>WV</span><span>WMA</span>
+      </div>
+      <p class="alac-drop-foot">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="3.2" y="7" width="9.6" height="6.8" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M5.4 7V5.4a2.6 2.6 0 1 1 5.2 0V7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        可拖入文件或整个文件夹 · 仅在本机转换 · 不覆盖原文件
+      </p>
+      <input id="alacFileInput" type="file" accept=".flac,.wav,.wave,.aif,.aiff,.aifc,.m4a,.m4b,.mp4,.mp3,.aac,.ogg,.oga,.opus,.ape,.wv,.wma,.ac3,.dts,.dsf,.dff,.mka,.caf,.tta,.tak,.m4r,audio/*" multiple hidden>
+      <input id="alacFolderInput" type="file" webkitdirectory directory multiple hidden>
+    </section>
+
+    <section class="alac-options" aria-label="输出位置与封面策略">
+      <div class="alac-opt-left">
+        <div class="alac-opt-title">
+          <strong>输出位置</strong>
+          <span class="alac-dir-status" id="alacDirStatus">浏览器下载</span>
+        </div>
+        <div class="alac-segment" role="radiogroup" aria-label="ALAC 输出位置">
+          <label class="alac-seg-opt"><input type="radio" name="alacSaveMode" value="download" checked><span>浏览器下载</span></label>
+          <label class="alac-seg-opt"><input type="radio" name="alacSaveMode" value="folder"><span>自选文件夹</span></label>
+          <label class="alac-seg-opt"><input type="radio" name="alacSaveMode" value="source"><span>原文件所在文件夹</span></label>
+        </div>
+        <div class="alac-auto-row">
+          <div class="alac-auto-copy">
+            <label class="alac-auto-label" for="alacAutoSave">转换完成后自动保存</label>
+            <small>开启后无需再点按钮：下载模式自动交给浏览器保存，文件夹模式自动写入目录。</small>
+          </div>
+          <label class="alac-switch" title="转换完成后自动保存">
+            <input id="alacAutoSave" type="checkbox" role="switch" aria-label="转换完成后自动保存" checked>
+            <span class="alac-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="alac-auto-row alac-advanced-row" id="alacAdvancedRow">
+          <div class="alac-auto-copy">
+            <label class="alac-auto-label" for="alacAllowLossy">高级：允许有损源转为 ALAC</label>
+            <small>仅统一格式；MP3/AAC 等不会因此提升音质。关闭时 MP3 等保持原格式，只按 600×600 / ≤300 KB 规则整理封面。</small>
+          </div>
+          <label class="alac-switch" title="高级：允许有损源转为 ALAC">
+            <input id="alacAllowLossy" type="checkbox" role="switch" aria-label="高级：允许有损源转为 ALAC">
+            <span class="alac-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+        <div class="alac-dir-row">
+          <button class="alac-dir-btn" id="alacDirButton" type="button" hidden>
+            <svg viewBox="0 0 14 14" fill="none" width="13" height="13" aria-hidden="true"><path d="M1.5 4h4l1.2 1.6h5.8v5.2a.9.9 0 0 1-.9.9H2.4a.9.9 0 0 1-.9-.9V4Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+            <span id="alacDirButtonText">选择输出文件夹</span>
+          </button>
+        </div>
+        <div class="alac-save-note" id="alacSaveNote"></div>
+      </div>
+      <div class="alac-policy" aria-label="封面自动处理策略">
+        <div class="alac-policy-item">
+          <span class="alac-policy-icon"><svg viewBox="0 0 16 16" fill="none"><path d="m3.2 8.3 3.1 3.1 6.5-6.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><b>封面不足 600×600 · 原样保留</b><small>尺寸、格式与原始字节完全不动，不重新编码，也不限制体积。</small></div>
+        </div>
+        <div class="alac-policy-item">
+          <span class="alac-policy-icon"><svg viewBox="0 0 16 16" fill="none"><rect x="2.2" y="3" width="11.6" height="10" rx="2.2" stroke="currentColor" stroke-width="1.35"/><circle cx="6" cy="6.5" r="1.1" fill="currentColor"/><path d="m3.4 11.4 3.1-2.8 2.1 1.8 1.6-1.4 2.5 2.4" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><b>封面 ≥600×600 · 整理为 600×600 JPEG</b><small>大图按比例缩放或居中裁切到 600×600；正好 600×600 的 JPEG 若 ≤300 KB 也原样保留。</small></div>
+        </div>
+        <div class="alac-policy-item">
+          <span class="alac-policy-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M2.6 4.2h6.2M2.6 8h10.8M6.4 11.8h7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="11.2" cy="4.2" r="1.45" fill="currentColor"/><circle cx="4.8" cy="11.8" r="1.45" fill="currentColor"/></svg></span>
+          <div><b>体积上限 300 KB · 只选画质档</b><small>分辨率固定 600×600，以实际编码体积为准二分 JPEG 质量档，取不超限的最高画质。</small></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="alac-results" id="alacResults" aria-live="polite">
+      <div class="alac-results-head">
+        <div class="alac-results-title">
+          <h2>转换队列</h2>
+          <span class="alac-count" id="alacCount">0 个文件</span>
+          <span class="alac-batch" id="alacBatch"></span>
+        </div>
+        <button class="alac-clear" id="alacClear" type="button">清除已完成</button>
+      </div>
+      <div class="alac-queue" id="alacQueue"></div>
+    </section>
+
+    <div class="alac-features">
+      <div class="alac-feature">
+        <span class="alac-feature-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 10h2.2l1.6-4.2 2.7 8.4 2-6 1.2 1.8H17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <b>无损，听得出来</b>
+        <p>ALAC 原生无损编码，保留源音频的采样率、声道与位深；转换后自动做 PCM 哈希校验。</p>
+      </div>
+      <div class="alac-feature">
+        <span class="alac-feature-icon"><svg viewBox="0 0 20 20" fill="none"><rect x="2.8" y="3.6" width="14.4" height="12.8" rx="3" stroke="currentColor" stroke-width="1.6"/><circle cx="7.3" cy="8" r="1.4" fill="currentColor"/><path d="m4.3 14.4 3.9-3.6 2.6 2.2 2.1-1.8 3.1 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <b>唱片封面，不将就</b>
+        <p>小于 600×600 的封面原封不动；600×600 及以上的统一整理为 600×600 JPEG，体积不超过 300 KB。</p>
+      </div>
+      <div class="alac-feature">
+        <span class="alac-feature-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2.2 16 4.6v4.6c0 3.7-2.4 6.7-6 8.3-3.6-1.6-6-4.6-6-8.3V4.6L10 2.2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m7.1 9.8 2 2 3.8-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <b>只在本机，安心</b>
+        <p>界面离线可用，ALAC 转换由本机 FFmpeg 9.1 full 完成，文件只在本机回环地址流转，不上传云端。</p>
+      </div>
+    </div>
+
+    <div class="alac-footer">
+      所有转换均在本机完成 · <code>NO CLOUD · NO TRACKING</code><br>
+      日常使用请双击工作区根目录的「启动音乐工作台.cmd」；直接打开本页时原解密功能仍可离线使用。
+    </div>
+  </div>
+</div>
+
+<script id="wb-alac-app">
+/* ==========================================================================
+   音乐工作台 · ALAC 前端模块（独立 IIFE，不触碰原解密脚本的变量与状态）
+   ========================================================================== */
+(() => {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const body = document.body;
+  const alacApp = $('#alacApp');
+  const switchBtn = $('#wbModeSwitch');
+  if (!alacApp || !switchBtn) return;
+
+  /* ———————————————————————— 模式切换 ———————————————————————— */
+  const originalTitle = document.title;
+  const iconLink = $('link[rel="icon"]');
+  const originalIcon = iconLink ? iconLink.getAttribute('href') : '';
+  const redIcon = 'data:image/svg+xml,' + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='#e3001b'/><path d='M13.2 22V9.4l10-2v11' fill='none' stroke='#fff' stroke-width='2.4' stroke-linejoin='round'/><ellipse cx='10.6' cy='22' rx='3' ry='2.4' fill='#fff'/><ellipse cx='20.6' cy='20' rx='3' ry='2.4' fill='#fff'/></svg>"
+  );
+  const defaultMode = body.dataset.wbDefault === 'alac' ? 'alac' : 'decrypt';
+  let mode = defaultMode;
+
+  function applyMode(next, { updateHash = true, scroll = true } = {}) {
+    mode = next === 'alac' ? 'alac' : 'decrypt';
+    const isAlac = mode === 'alac';
+    body.classList.toggle('wb-mode-alac', isAlac);
+    alacApp.hidden = !isAlac;
+    switchBtn.setAttribute('aria-pressed', String(isAlac));
+    const label = isAlac ? '切换到音乐解密工作台' : '切换到 ALAC 无损转换';
+    switchBtn.setAttribute('aria-label', label);
+    switchBtn.title = label;
+    document.title = isAlac ? '音乐工作台 · ALAC 无损转换' : originalTitle;
+    if (iconLink) iconLink.setAttribute('href', isAlac ? redIcon : originalIcon);
+    if (updateHash) {
+      try { history.replaceState(null, '', isAlac ? '#alac' : '#decrypt'); } catch { /* file:// may restrict */ }
+    }
+    if (scroll) window.scrollTo(0, 0);
+    if (isAlac) ensureEngine();
+  }
+
+  switchBtn.addEventListener('click', () => applyMode(mode === 'alac' ? 'decrypt' : 'alac'));
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.replace(/^#/, '').toLowerCase();
+    if ((h === 'alac' && mode !== 'alac') || (h === 'decrypt' && mode !== 'decrypt')) applyMode(h, { updateHash: false });
+  });
+
+  /* ———————————————————————— 小工具 ———————————————————————— */
+  const NOTE_SVG = '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M25 44V18.5c0-1.1.8-2 1.8-2.2l21-4.6c1.4-.3 2.7.7 2.7 2.1V39" stroke="currentColor" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="18.2" cy="44.6" rx="8.2" ry="6.3" transform="rotate(-14 18.2 44.6)" fill="currentColor"/><ellipse cx="43.8" cy="39.4" rx="8.2" ry="6.3" transform="rotate(-14 43.8 39.4)" fill="currentColor"/></svg>';
+  const CHECK_SVG = '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m2.6 7.3 2.8 2.8 6-6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const X_SVG = '<svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="m3.2 3.2 7.6 7.6m0-7.6-7.6 7.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+
+  const AUDIO_EXT = new Set(['flac', 'wav', 'wave', 'aif', 'aiff', 'aifc', 'm4a', 'm4b', 'mp4', 'mp3', 'aac', 'ogg', 'oga', 'opus', 'ape', 'wv', 'wma', 'ac3', 'dts', 'dsf', 'dff', 'mka', 'caf', 'tta', 'tak', 'm4r']);
+  function extOf(name) {
+    const m = /\.([^.]+)$/.exec(String(name || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+  function isAudioName(name) { return AUDIO_EXT.has(extOf(name)); }
+  function fmtBytes(n) {
+    if (!Number.isFinite(Number(n))) return '—';
+    n = Number(n);
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(n < 102400 ? 1 : 0)} KB`;
+    if (n < 1024 * 1024 * 1024) return `${(n / 1024 / 1024).toFixed(2)} MB`;
+    return `${(n / 1024 / 1024 / 1024).toFixed(2)} GB`;
+  }
+  function fmtKB(bytes) { return `${Math.round(Number(bytes || 0) / 1024)} KB`; }
+  function fmtDuration(sec) {
+    if (!Number.isFinite(Number(sec)) || Number(sec) <= 0) return '';
+    const total = Math.round(Number(sec));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+  }
+  function fmtRate(n) {
+    n = Number(n);
+    if (!n) return '';
+    if (n % 1000 === 0) return `${n / 1000} kHz`;
+    return `${(n / 1000).toFixed(1)} kHz`;
+  }
+  function fmtChannels(n, layout) {
+    n = Number(n);
+    if (n === 1) return '单声道';
+    if (n === 2) return '立体声';
+    return layout ? String(layout) : (n ? `${n} 声道` : '');
+  }
+  function codecLabel(codec) {
+    const c = String(codec || '').toLowerCase();
+    const map = { alac: 'ALAC', flac: 'FLAC', mp3: 'MP3', aac: 'AAC', opus: 'Opus', vorbis: 'OGG Vorbis', wavpack: 'WavPack', ape: 'APE', wma: 'WMA' };
+    if (map[c]) return map[c];
+    if (c.startsWith('pcm_')) return 'PCM';
+    return c ? c.toUpperCase() : 'AUDIO';
+  }
+  function setSub(job, parts) {
+    const box = job.ui.sub;
+    box.textContent = '';
+    parts.filter(Boolean).forEach((part, i) => {
+      if (i) { const dot = document.createElement('span'); dot.className = 'dot'; box.appendChild(dot); }
+      const s = document.createElement('span'); s.textContent = part; box.appendChild(s);
+    });
+  }
+
+  /* ———————————————————————— 本地引擎状态 ———————————————————————— */
+  // http(s) 打开时与页面同源；直接双击 file:// 打开时，自动扫描本地服务可能使用的端口段
+  // （服务在默认 8765 被占用时会自动顺延到 8766、8767…）。
+  let API_BASE = (location.protocol === 'http:' || location.protocol === 'https:') ? '' : 'http://127.0.0.1:8765';
+  const LOCAL_PORT_FIRST = 8765;
+  const LOCAL_PORT_LAST = 8784;
+  const enginePill = $('#alacEnginePill');
+  const engineText = $('#alacEngineText');
+  const engine = { ready: false, info: null };
+  let engineChecked = false;
+  let engineChecking = null;
+
+  async function probeService(base, timeoutMs) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await fetch(`${base}/api/status`, { cache: 'no-store', signal: ctrl.signal });
+      if (!res.ok) return null;
+      const info = await res.json();
+      return info && info.app === 'music-workbench' ? info : null;
+    } catch { return null; }
+    finally { clearTimeout(timer); }
+  }
+
+  async function locateLocalService() {
+    if (location.protocol !== 'file:') {
+      const info = await probeService('', 3500);
+      return info ? { base: '', info } : null;
+    }
+    const ports = [];
+    for (let p = LOCAL_PORT_FIRST; p <= LOCAL_PORT_LAST; p += 1) ports.push(p);
+    const found = await Promise.all(ports.map(async (p) => {
+      const base = `http://127.0.0.1:${p}`;
+      const info = await probeService(base, 1100);
+      return info ? { base, info } : null;
+    }));
+    return found.find(Boolean) || null;
+  }
+
+  async function checkEngine(manual = false) {
+    if (engineChecking) return engineChecking;
+    enginePill.dataset.state = 'loading';
+    engineText.textContent = manual ? '正在重新检测本地引擎…' : '正在检测本地引擎…';
+    engineChecking = (async () => {
+      try {
+        const located = await locateLocalService();
+        if (!located) throw new Error('本地转换服务未运行');
+        API_BASE = located.base;
+        const info = located.info;
+        if (!info.engine || !info.engine.ok) throw new Error((info.engine && info.engine.error) || '引擎未就绪');
+        engine.ready = true;
+        engine.info = info;
+        enginePill.dataset.state = 'ready';
+        const portLabel = located.base ? ` · 端口 ${located.base.split(':').pop()}` : '';
+        engineText.textContent = `本地引擎就绪 · FFmpeg ${info.engine.version}${info.engine.full ? ' full' : ''}${portLabel}`;
+        enginePill.title = `引擎：${info.engine.firstLine || info.engine.version}\n点击可重新检测`;
+      } catch (err) {
+        engine.ready = false;
+        engine.info = null;
+        enginePill.dataset.state = 'error';
+        engineText.textContent = location.protocol === 'file:'
+          ? '本地引擎未启动 · 请双击「启动音乐工作台.cmd」'
+          : '本地引擎未就绪 · 点击重试';
+        enginePill.title = `无法连接本机转换服务：${err.message || err}`;
+      } finally {
+        engineChecking = null;
+      }
+    })();
+    return engineChecking;
+  }
+  function ensureEngine() {
+    if (!engineChecked) { engineChecked = true; checkEngine(); }
+  }
+  enginePill.addEventListener('click', () => checkEngine(true));
+
+  /* ———————————————————————— 元素与状态 ———————————————————————— */
+  const dropEl = $('#alacDrop');
+  const fileInput = $('#alacFileInput');
+  const folderInput = $('#alacFolderInput');
+  const pickFilesBtn = $('#alacPickFiles');
+  const pickFolderBtn = $('#alacPickFolder');
+  const resultsEl = $('#alacResults');
+  const queueEl = $('#alacQueue');
+  const countEl = $('#alacCount');
+  const batchEl = $('#alacBatch');
+  const clearBtn = $('#alacClear');
+  const dirButton = $('#alacDirButton');
+  const dirButtonText = $('#alacDirButtonText');
+  const dirStatus = $('#alacDirStatus');
+  const saveNote = $('#alacSaveNote');
+  const autoSaveToggle = $('#alacAutoSave');
+  const allowLossyToggle = $('#alacAllowLossy');
+
+  const jobs = [];
+  let seq = 0;
+  let processing = false;
+  let outputDirHandle = null;
+  let flashTimer = 0;
+  let flashMessage = '';
+  const reservedByDir = new WeakMap();
+
+  function currentSaveMode() {
+    const checked = $('input[name="alacSaveMode"]:checked');
+    return checked ? checked.value : 'download';
+  }
+
+  function idleSaveNote() {
+    const m = currentSaveMode();
+    const auto = !!(autoSaveToggle && autoSaveToggle.checked);
+    if (auto) {
+      if (m === 'download') return '已开启自动保存：每首转换完成后自动交给浏览器保存；如浏览器询问是否允许下载多个文件，请选择允许。';
+      if (m === 'folder') return outputDirHandle ? '已开启自动保存：转换完成后自动写入所选文件夹；重名自动编号，不覆盖原文件。' : '尚未选择输出文件夹：完成后会自动改为浏览器保存；选择文件夹后将直接写入目录。';
+      return '已开启自动保存：从文件夹选择或拖入文件夹时自动写回原目录；单个文件或拖入文件会自动交给浏览器保存。';
+    }
+    if (m === 'download') return '自动保存已关闭：处理完成后点击右侧「保存」按钮；批量文件逐个保存。';
+    if (m === 'folder') return outputDirHandle ? '自动保存已关闭：处理完成后点击「保存」写入所选文件夹；重名自动编号，不覆盖原文件。' : '点击上方按钮选择输出文件夹；未选择时可在完成后单独保存。';
+    return '自动保存已关闭：从文件夹选择或拖入文件夹时，完成后点击「保存」写回原目录；单个文件将提供保存按钮。';
+  }
+
+  function updateSaveUI() {
+    const m = currentSaveMode();
+    dirButton.hidden = m !== 'folder';
+    dirButtonText.textContent = outputDirHandle ? '更换输出文件夹' : '选择输出文件夹';
+    dirStatus.classList.remove('ok');
+    if (m === 'download') {
+      dirStatus.textContent = '浏览器默认下载位置';
+    } else if (m === 'folder') {
+      if (outputDirHandle) { dirStatus.textContent = `已选择：${outputDirHandle.name}`; dirStatus.classList.add('ok'); }
+      else dirStatus.textContent = '尚未选择输出文件夹';
+    } else {
+      dirStatus.textContent = outputDirHandle ? `源目录写回 · 备用：${outputDirHandle.name}` : '原文件所在文件夹';
+      dirStatus.classList.add('ok');
+    }
+    saveNote.classList.toggle('warn', !!flashMessage);
+    saveNote.textContent = flashMessage || idleSaveNote();
+  }
+
+  function flashNote(message, warn = true, ms = 3600) {
+    flashMessage = message || '';
+    clearTimeout(flashTimer);
+    updateSaveUI();
+    if (message) flashTimer = setTimeout(() => { flashMessage = ''; updateSaveUI(); }, ms);
+  }
+
+  $$('input[name="alacSaveMode"]').forEach((r) => r.addEventListener('change', updateSaveUI));
+  if (autoSaveToggle) {
+    autoSaveToggle.addEventListener('change', () => {
+      try { localStorage.setItem('music-workbench-auto-save', autoSaveToggle.checked ? '1' : '0'); } catch { /* ignore */ }
+      updateSaveUI();
+    });
+  }
+  if (allowLossyToggle) {
+    allowLossyToggle.addEventListener('change', () => {
+      try { localStorage.setItem('music-workbench-allow-lossy', allowLossyToggle.checked ? '1' : '0'); } catch { /* ignore */ }
+    });
+  }
+
+  /* ———————————————————————— 目录选择与写入 ———————————————————————— */
+  const canUseDirPicker = () => typeof window.showDirectoryPicker === 'function';
+
+  async function chooseOutputDirectory() {
+    if (!canUseDirPicker()) { flashNote('当前浏览器不支持文件夹写入，请使用 Chrome / Edge，或改用“浏览器下载”。'); return; }
+    try {
+      const handle = await window.showDirectoryPicker({ id: 'alac-output', mode: 'readwrite' });
+      outputDirHandle = handle;
+      updateSaveUI();
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      flashNote('选择输出文件夹失败：' + ((err && err.message) || err));
+    }
+  }
+  dirButton.addEventListener('click', chooseOutputDirectory);
+
+  async function walkDirectoryHandle(dir, prefix, out) {
+    const entries = [];
+    try { for await (const pair of dir.entries()) entries.push(pair); } catch { return; }
+    entries.sort((a, b) => String(a[0]).localeCompare(String(b[0]), 'zh-Hans-CN'));
+    for (const [name, handle] of entries) {
+      if (name.startsWith('.') || name === '__MACOSX' || name === 'System Volume Information') continue;
+      if (handle.kind === 'file') {
+        if (!isAudioName(name)) continue;
+        try {
+          const file = await handle.getFile();
+          out.push({ file, relPath: prefix + name, parentDir: dir });
+        } catch { /* 无权限或文件消失，跳过 */ }
+      } else if (handle.kind === 'directory') {
+        await walkDirectoryHandle(handle, prefix + name + '/', out);
+      }
+    }
+  }
+
+  async function pickFolderByHandle() {
+    if (!canUseDirPicker()) { folderInput.click(); return; }
+    try {
+      flashNote('正在扫描文件夹…', false);
+      const root = await window.showDirectoryPicker({ id: 'alac-source-folder', mode: 'readwrite' });
+      const items = [];
+      await walkDirectoryHandle(root, '', items);
+      flashMessage = '';
+      updateSaveUI();
+      enqueueItems(items, `文件夹「${root.name}」`);
+    } catch (err) {
+      flashMessage = '';
+      updateSaveUI();
+      if (err && err.name === 'AbortError') return;
+      flashNote('读取文件夹失败：' + ((err && err.message) || err));
+    }
+  }
+
+  async function ensureWritePermission(dir) {
+    if (!dir) throw new Error('没有可写入的文件夹');
+    if (typeof dir.queryPermission === 'function') {
+      let state = await dir.queryPermission({ mode: 'readwrite' });
+      if (state !== 'granted' && typeof dir.requestPermission === 'function') state = await dir.requestPermission({ mode: 'readwrite' });
+      if (state !== 'granted') throw new Error('未获得该文件夹的写入授权');
+    }
+  }
+
+  function reservedSet(dir) {
+    let set = reservedByDir.get(dir);
+    if (!set) { set = new Set(); reservedByDir.set(dir, set); }
+    return set;
+  }
+
+  async function dirHasFile(dir, name) {
+    try { await dir.getFileHandle(name); return true; } catch (err) { if (err && err.name === 'NotFoundError') return false; return false; }
+  }
+
+  async function uniqueOutputName(dir, suggested) {
+    const set = reservedSet(dir);
+    const m = /\.([^.]+)$/.exec(suggested || '');
+    const ext = m ? m[0] : '.m4a';
+    const base = m ? suggested.slice(0, -ext.length) : (suggested || 'output');
+    let n = 0;
+    for (;;) {
+      const name = n === 0 ? `${base}${ext}` : `${base} (${n})${ext}`;
+      const key = name.toLowerCase();
+      if (!set.has(key) && !(await dirHasFile(dir, name))) { set.add(key); return name; }
+      n += 1;
+    }
+  }
+
+  function optimizedCoverName(suggestedName) {
+    const ext = /\.([^.]+)$/.exec(suggestedName || '');
+    if (!ext) return `${suggestedName} (封面优化)`;
+    return `${suggestedName.slice(0, -ext[0].length)} (封面优化)${ext[0]}`;
+  }
+
+  function markUnchangedInSource(job, reason) {
+    job.savedTo = 'unchanged';
+    job.savedName = job.name;
+    job.savedDirName = '';
+    job.msg = reason || '原文件已在源文件夹中，保持不变，无需重复写入';
+    updateJob(job);
+  }
+
+  async function saveToDirectory(job, dir, options = {}) {
+    await ensureWritePermission(dir);
+    const suggested = options.suggestedName || (job.meta && job.meta.suggestedName) || computeOutputName(job.name);
+    const name = await uniqueOutputName(dir, suggested);
+    const set = reservedSet(dir);
+    try {
+      const fileHandle = await dir.getFileHandle(name, { create: true });
+      const writable = await fileHandle.createWritable();
+      try { await writable.write(job.blob); await writable.close(); }
+      catch (err) { try { await writable.abort(); } catch { /* ignore */ } throw err; }
+      job.savedName = name;
+      job.savedTo = 'folder';
+      job.savedDirName = dir.name || '';
+      job.msg = `已保存到${job.savedDirName ? '「' + job.savedDirName + '」' : '文件夹'}：${name} · ${fmtBytes(job.meta.output.size)}`;
+      updateJob(job);
+    } catch (err) {
+      set.delete(name.toLowerCase());
+      throw err;
+    }
+  }
+
+  /**
+   * 把任务输出到目录。有损直通且原文件无需改动时，如果目标就是源目录则不再复制副本；
+   * 需要改封面的有损源写回源目录时使用“名称 (封面优化).mp3”避免覆盖原文件。
+   */
+  async function persistToDirectory(job, dir, mode) {
+    const meta = job.meta || {};
+    const isPass = meta.kind === 'passthrough';
+    const exactCopy = isPass && meta.verification && meta.verification.exactCopy;
+    let sameAsSource = mode === 'source';
+    if (mode === 'folder' && isPass && job.parentDir && typeof dir.isSameEntry === 'function') {
+      try { sameAsSource = await dir.isSameEntry(job.parentDir); } catch { sameAsSource = false; }
+    }
+    if (exactCopy && sameAsSource) {
+      markUnchangedInSource(job, mode === 'source'
+        ? '原文件已在源文件夹中，保持不变，无需重复写入'
+        : '所选文件夹就是源文件夹，原文件已存在，无需重复复制');
+      return;
+    }
+    const options = isPass && sameAsSource ? { suggestedName: optimizedCoverName(meta.suggestedName) } : {};
+    await saveToDirectory(job, dir, options);
+  }
+
+  /* ———————————————————————— 任务卡片 ———————————————————————— */
+  function computeOutputName(inputName) {
+    const ext = /\.([^.]+)$/.exec(inputName || '');
+    const base = ext ? inputName.slice(0, -ext[0].length) : inputName;
+    return ext && ext[1].toLowerCase() === 'm4a' ? `${base} (ALAC).m4a` : `${base}.m4a`;
+  }
+
+  function makeJob(item) {
+    const file = item.file;
+    const job = {
+      id: ++seq,
+      file,
+      name: file.name || 'audio',
+      relPath: item.relPath || file.name || 'audio',
+      parentDir: item.parentDir || null,
+      size: file.size || 0,
+      status: 'queued',
+      progress: 0,
+      msg: '排队等待转换…',
+      meta: null,
+      blob: null,
+      xhr: null,
+      el: null,
+      ui: null,
+      savedName: '',
+      savedTo: '',
+      cancelled: false,
+    };
+    const card = document.createElement('article');
+    card.className = 'alac-job queued';
+    card.dataset.id = String(job.id);
+    card.innerHTML =
+      `<div class="alac-job-art">${NOTE_SVG}</div>` +
+      `<div class="alac-job-main">` +
+        `<div class="alac-job-name"></div>` +
+        `<div class="alac-job-sub"></div>` +
+        `<div class="alac-job-track"><div class="alac-job-bar"></div></div>` +
+        `<div class="alac-job-msg"></div>` +
+        `<div class="alac-job-detail"></div>` +
+      `</div>` +
+      `<div class="alac-job-actions">` +
+        `<button class="alac-save" type="button" hidden></button>` +
+        `<button class="alac-remove" type="button" aria-label="移除这个任务" title="移除">${X_SVG}</button>` +
+      `</div>`;
+    job.el = card;
+    job.ui = {
+      name: $('.alac-job-name', card),
+      sub: $('.alac-job-sub', card),
+      bar: $('.alac-job-bar', card),
+      msg: $('.alac-job-msg', card),
+      detail: $('.alac-job-detail', card),
+      save: $('.alac-save', card),
+      remove: $('.alac-remove', card),
+    };
+    job.ui.name.textContent = job.name;
+    job.ui.name.title = job.relPath;
+    setSub(job, [codecLabel(extOf(job.name)), fmtBytes(job.size)]);
+    job.ui.save.addEventListener('click', () => onSaveClick(job));
+    job.ui.remove.addEventListener('click', () => removeJob(job));
+    updateJob(job);
+    return job;
+  }
+
+  function saveButtonNoun(job) {
+    const ext = extOf((job.meta && job.meta.suggestedName) || job.name) || 'm4a';
+    return ext === 'm4a' ? 'M4A' : ext.toUpperCase();
+  }
+
+  function updateJob(job) {
+    if (!job.el) return;
+    const el = job.el;
+    el.classList.remove('queued', 'uploading', 'processing', 'done', 'error');
+    el.classList.add(job.status);
+    job.ui.bar.style.width = `${Math.max(0, Math.min(100, job.progress || 0))}%`;
+    job.ui.msg.textContent = job.msg || '';
+    const save = job.ui.save;
+    if (job.status === 'done') {
+      save.hidden = false;
+      if (job.savedTo === 'folder') {
+        save.disabled = true;
+        save.innerHTML = `${CHECK_SVG}<span>已保存</span>`;
+      } else if (job.savedTo === 'unchanged') {
+        save.disabled = true;
+        save.innerHTML = `${CHECK_SVG}<span>无需保存</span>`;
+      } else {
+        save.disabled = false;
+        save.innerHTML = `<span>${job.downloaded ? '再次保存' : `保存 ${saveButtonNoun(job)}`}</span>`;
+      }
+    } else if (job.status === 'error') {
+      save.hidden = false;
+      save.disabled = false;
+      save.innerHTML = '<span>重试</span>';
+    } else {
+      save.hidden = true;
+      save.disabled = false;
+    }
+  }
+
+  function addTag(job, text, cls = '') {
+    const span = document.createElement('span');
+    span.className = `alac-tag ${cls}`.trim();
+    span.textContent = text;
+    job.ui.detail.appendChild(span);
+  }
+
+  function updateBatch() {
+    const total = jobs.length;
+    const done = jobs.filter((j) => j.status === 'done').length;
+    const failed = jobs.filter((j) => j.status === 'error').length;
+    const active = jobs.some((j) => j.status === 'uploading' || j.status === 'processing');
+    countEl.textContent = `${total} 个文件`;
+    resultsEl.classList.toggle('on', total > 0);
+    if (!total) { batchEl.classList.remove('on'); batchEl.textContent = ''; return; }
+    if (done + failed === 0 && !active) { batchEl.classList.remove('on'); return; }
+    batchEl.classList.add('on');
+    let text = `已完成 ${done}/${total}`;
+    if (failed) text += ` · 失败 ${failed}`;
+    if (active) text += ` · 正在处理第 ${Math.min(total, done + failed + 1)} 个`;
+    batchEl.textContent = text;
+  }
+
+  function enqueueItems(items, sourceLabel = '') {
+    const accepted = [];
+    let skipped = 0;
+    for (const item of items || []) {
+      const file = item && item.file;
+      if (!file) continue;
+      if (!isAudioName(file.name) && !(file.type && file.type.startsWith('audio/'))) { skipped += 1; continue; }
+      accepted.push(item);
+    }
+    if (!accepted.length) {
+      flashNote(items && items.length ? '没有找到支持的音频文件（可转换 FLAC / WAV / MP3 / M4A / AAC 等）。' : '没有选择文件。');
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const item of accepted) {
+      const job = makeJob(item);
+      jobs.push(job);
+      frag.appendChild(job.el);
+    }
+    queueEl.appendChild(frag);
+    if (sourceLabel) flashNote(`${sourceLabel}：已加入 ${accepted.length} 首${skipped ? `，忽略 ${skipped} 个非音频文件` : ''}`, false, 4200);
+    updateBatch();
+    if (mode === 'alac') ensureEngine();
+    pump();
+    if (jobs.length === accepted.length) {
+      setTimeout(() => { try { resultsEl.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' }); } catch { /* ignore */ } }, 160);
+    }
+  }
+
+  /* ———————————————————————— 输入：文件 / 文件夹 / 拖放 ———————————————————————— */
+  pickFilesBtn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+  pickFolderBtn.addEventListener('click', (e) => { e.stopPropagation(); pickFolderByHandle(); });
+  dropEl.addEventListener('click', (e) => {
+    if (e.target === fileInput || e.target === folderInput) return;
+    if (e.target.closest && e.target.closest('button')) return;
+    fileInput.click();
+  });
+  dropEl.addEventListener('keydown', (e) => {
+    if (e.target !== dropEl) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+  });
+  fileInput.addEventListener('change', () => {
+    const files = Array.from(fileInput.files || []);
+    fileInput.value = '';
+    if (!files.length) return;
+    enqueueItems(files.map((file) => ({ file, relPath: file.name, parentDir: null })), '已选择文件');
+  });
+  folderInput.addEventListener('change', () => {
+    const files = Array.from(folderInput.files || []);
+    folderInput.value = '';
+    if (!files.length) return;
+    const items = files.map((file) => ({ file, relPath: file.webkitRelativePath || file.name, parentDir: null }));
+    enqueueItems(items, '已选择文件夹');
+  });
+
+  function snapshotDrop(dt) {
+    const entries = [];
+    const files = [];
+    if (dt.items && dt.items.length) {
+      for (const item of Array.from(dt.items)) {
+        if (item.kind !== 'file') continue;
+        let entry = null;
+        try { entry = typeof item.webkitGetAsEntry === 'function' ? item.webkitGetAsEntry() : null; } catch { entry = null; }
+        if (entry) entries.push(entry);
+        else { const f = item.getAsFile(); if (f) files.push(f); }
+      }
+    }
+    if (!entries.length && !files.length && dt.files) files.push(...Array.from(dt.files));
+    return { entries, files };
+  }
+
+  async function collectEntry(entry, prefix, out) {
+    if (!entry) return;
+    if (entry.isFile) {
+      if (!isAudioName(entry.name)) return;
+      try {
+        const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+        out.push({ file, relPath: prefix + entry.name, parentDir: null });
+      } catch { /* ignore unreadable */ }
+      return;
+    }
+    if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const dirPrefix = prefix + entry.name + '/';
+      for (;;) {
+        let batch;
+        try { batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject)); }
+        catch { break; }
+        if (!batch || !batch.length) break;
+        for (const child of batch) {
+          if (String(child.name || '').startsWith('.') || child.name === '__MACOSX') continue;
+          await collectEntry(child, dirPrefix, out);
+        }
+      }
+    }
+  }
+
+  let dragDepth = 0;
+  const hasFiles = (e) => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+  const clearAlacDrag = () => { dragDepth = 0; dropEl.classList.remove('dragging'); };
+  window.addEventListener('dragenter', (e) => {
+    if (mode !== 'alac' || !hasFiles(e)) return;
+    e.preventDefault();
+    dragDepth += 1;
+    dropEl.classList.add('dragging');
+  });
+  window.addEventListener('dragover', (e) => {
+    if (mode !== 'alac' || !hasFiles(e)) return;
+    e.preventDefault();
+    try { e.dataTransfer.dropEffect = 'copy'; } catch { /* ignore */ }
+  });
+  window.addEventListener('dragleave', (e) => {
+    if (mode !== 'alac' || !hasFiles(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) clearAlacDrag();
+  });
+  window.addEventListener('drop', (e) => {
+    if (mode !== 'alac' || !e.dataTransfer) return;
+    e.preventDefault();
+    clearAlacDrag();
+    const snap = snapshotDrop(e.dataTransfer);
+    if (!snap.entries.length && !snap.files.length) return;
+    if (mode === 'alac') ensureEngine();
+    (async () => {
+      const items = [];
+      if (snap.entries.length) {
+        flashNote('正在扫描拖入的文件与文件夹…', false);
+        for (const entry of snap.entries) await collectEntry(entry, '', items);
+        flashMessage = '';
+        updateSaveUI();
+        enqueueItems(items, '拖入的内容');
+      } else {
+        enqueueItems(snap.files.map((file) => ({ file, relPath: file.name, parentDir: null })), '拖入的文件');
+      }
+    })().catch((err) => flashNote('读取拖入内容失败：' + ((err && err.message) || err)));
+  });
+
+  /* ———————————————————————— 与本地服务通信 ———————————————————————— */
+  function decodeMetaHeader(header) {
+    if (!header) return null;
+    try {
+      let b = String(header).replace(/-/g, '+').replace(/_/g, '/');
+      while (b.length % 4) b += '=';
+      const bin = atob(b);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    } catch { return null; }
+  }
+
+  const PROCESS_STAGES = [
+    '正在处理音频 · 分析音轨与标签…',
+    '正在处理内嵌封面…',
+    '正在整理音频与元数据…',
+    '正在校验输出与标签…',
+    '正在封装输出文件 · 马上就好…',
+  ];
+
+  function uploadAndConvert(job) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      job.xhr = xhr;
+      const allowLossy = !!(allowLossyToggle && allowLossyToggle.checked);
+      xhr.open('POST', `${API_BASE}/api/convert?name=${encodeURIComponent(job.name)}&allowLossy=${allowLossy ? '1' : '0'}`, true);
+      xhr.responseType = 'blob';
+      xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+      let stageTimer = null;
+      const stopStage = () => { if (stageTimer) { clearInterval(stageTimer); stageTimer = null; } };
+      xhr.upload.onprogress = (ev) => {
+        if (!ev.lengthComputable || job.status !== 'uploading') return;
+        const ratio = ev.total ? ev.loaded / ev.total : 0;
+        job.progress = Math.max(2, Math.min(32, Math.round(ratio * 32)));
+        job.msg = ratio >= 1 ? '文件已送入本机引擎，等待开始转换…' : `正在送入本机引擎… ${Math.round(ratio * 100)}%`;
+        updateJob(job);
+      };
+      xhr.upload.onload = () => {
+        if (job.status !== 'uploading') return;
+        job.status = 'processing';
+        job.progress = 58;
+        let idx = 0;
+        job.msg = PROCESS_STAGES[idx];
+        updateJob(job);
+        stageTimer = setInterval(() => {
+          idx = (idx + 1) % PROCESS_STAGES.length;
+          job.msg = PROCESS_STAGES[idx];
+          job.progress = Math.min(92, job.progress + 6);
+          updateJob(job);
+        }, 850);
+      };
+      xhr.onload = async () => {
+        stopStage();
+        job.xhr = null;
+        if (xhr.status === 200 && xhr.response) {
+          const meta = decodeMetaHeader(xhr.getResponseHeader('X-Workbench-Meta'));
+          if (!meta || !meta.ok) { reject(new Error('引擎返回了无法识别的结果')); return; }
+          resolve({ blob: xhr.response, meta });
+          return;
+        }
+        let message = `本地引擎返回错误（HTTP ${xhr.status}）`;
+        try {
+          const text = await xhr.response.text();
+          const parsed = JSON.parse(text);
+          if (parsed && parsed.error) message = parsed.error;
+        } catch { /* keep default */ }
+        reject(new Error(message));
+      };
+      xhr.onerror = () => { stopStage(); job.xhr = null; reject(new Error('无法连接本地转换服务，请确认已双击「启动音乐工作台.cmd」。')); };
+      xhr.onabort = () => { stopStage(); job.xhr = null; const err = new Error('已取消'); err.name = 'AbortError'; reject(err); };
+      xhr.ontimeout = () => { stopStage(); job.xhr = null; reject(new Error('本地转换服务响应超时')); };
+      job.status = 'uploading';
+      job.progress = 1;
+      job.msg = '正在送入本机引擎…';
+      updateJob(job);
+      updateBatch();
+      xhr.send(job.file);
+    });
+  }
+
+  function renderDone(job) {
+    const m = job.meta;
+    const a = m.input.audio || {};
+    const v = m.verification || {};
+    const isPass = m.kind === 'passthrough';
+    const sourceLossy = !!(m.source && m.source.lossless === false);
+    const srcLabel = (m.source && m.source.label) || codecLabel(a.codec);
+    job.status = 'done';
+    job.progress = 100;
+    const secs = m.timings && m.timings.totalMs ? m.timings.totalMs / 1000 : 0;
+    if (isPass) {
+      job.msg = `处理完成 · 输出 ${fmtBytes(m.output.size)} · ${srcLabel} 原音轨直通（不转 ALAC）${v.exactCopy ? ' · 原文件逐字节保留' : ''}${secs ? ` · 用时 ${secs.toFixed(1)} 秒` : ''}`;
+    } else if (sourceLossy) {
+      job.msg = `转换完成 · 输出 ${fmtBytes(m.output.size)} · ALAC（有损源仅统一格式，不提升音质）${secs ? ` · 用时 ${secs.toFixed(1)} 秒` : ''}`;
+    } else {
+      job.msg = `转换完成 · 输出 ${fmtBytes(m.output.size)} · ALAC ${fmtRate((m.output.audio || {}).sampleRate)} / ${(m.output.audio || {}).bitDepth || '?'} bit${secs ? ` · 用时 ${secs.toFixed(1)} 秒` : ''}`;
+    }
+    setSub(job, [
+      codecLabel(a.codec), fmtRate(a.sampleRate), a.bitDepth ? `${a.bitDepth} bit` : '', fmtChannels(a.channels, a.channelLayout), fmtDuration(m.input.duration),
+    ]);
+    job.ui.detail.textContent = '';
+    if (isPass) {
+      addTag(job, `${srcLabel} 原音轨直通 · 不转 ALAC`, '');
+      if (v.exactCopy) {
+        addTag(job, '原文件逐字节一致 · 未改动', 'green');
+      } else if (v.method === 'id3v2-apic') {
+        addTag(job, '音频码流未重新编码', 'green');
+        const rw = v.rewrite || {};
+        addTag(job, rw.replaced ? 'ID3v2 APIC 帧级替换封面' : 'ID3v2 APIC 头部规范为 Front Cover(3)', '');
+      } else if (v.method === 'remux-copy') {
+        addTag(job, '流复制重封装 · 音频未重编码', 'green');
+      } else if (v.method === 'copy-fallback') {
+        addTag(job, '容器不支持安全改写 · 已原样输出', 'red');
+      }
+      if (!v.exactCopy && v.pcmMatch === true) addTag(job, '解码 PCM 与源一致', 'green');
+      if (v.audioUnchanged === false) addTag(job, '音频校验异常', 'red');
+      if (v.frontCoverOk === true) {
+        const rw = v.rewrite || {};
+        if (rw.frontPromoted) addTag(job, '主封面已规范为 Front Cover(3)', 'green');
+        else if (rw.headerNormalized) addTag(job, '主封面 APIC 头已规范 · Front Cover(3)', 'green');
+        else addTag(job, '主封面 Front Cover(3)', '');
+      } else if (v.frontCoverOk === false) {
+        addTag(job, '主封面不是 Front Cover · Apple Music 可能不显示', 'red');
+      }
+    } else if (sourceLossy) {
+      addTag(job, '有损源转 ALAC · 仅统一格式，不提升音质', 'red');
+      addTag(job, v.decodedOk !== false ? 'ALAC 输出解码正常' : 'ALAC 输出解码异常', v.decodedOk !== false ? 'green' : 'red');
+    } else {
+      if (v.pcmMatch === true) addTag(job, 'PCM 无损校验通过', 'green');
+      else if (v.pcmMatch === false) addTag(job, 'PCM 校验不一致', 'red');
+      else addTag(job, '输出解码校验完成', 'green');
+    }
+    if (v.tagsOk !== false) addTag(job, `标签 ${m.input.tagCount || 0} 项完整保留`, '');
+    else addTag(job, `标签有差异：${[...(v.tagMissing || []), ...(v.tagChanged || [])].join(', ')}`, 'red');
+    const c = m.cover;
+    if (c) {
+      if (c.action === 'compressed') {
+        addTag(job, `封面 ${fmtKB(c.originalBytes)} → ${fmtKB(c.finalBytes)}`, 'red');
+        addTag(job, `JPEG ${c.width}×${c.height} · q:v ${c.quality}`, '');
+      } else {
+        addTag(job, `封面 ${fmtKB(c.finalBytes)} · ${String(c.format || '').toUpperCase()} ${c.width}×${c.height} · 原样保留`, 'green');
+      }
+    } else {
+      addTag(job, '无内嵌封面', '');
+    }
+    if ((m.covers || []).length > 1) addTag(job, `共 ${m.covers.length} 张内嵌图片均已处理`, '');
+    for (const w of m.warnings || []) addTag(job, `⚠ ${w}`, 'red');
+    updateJob(job);
+  }
+
+  async function processJob(job) {
+    if (job.cancelled) return;
+    if (!engine.ready) {
+      engineChecked = true;
+      await checkEngine();
+      if (!engine.ready) {
+        job.status = 'error';
+        job.progress = 100;
+        job.msg = location.protocol === 'file:'
+          ? '本地引擎未启动：请先双击工作区根目录的「启动音乐工作台.cmd」，页面会自动打开；然后点“重试”。'
+          : '本地引擎未就绪：请确认启动脚本的窗口仍在运行，然后点“重试”。';
+        updateJob(job);
+        updateBatch();
+        return;
+      }
+    }
+    try {
+      const { blob, meta } = await uploadAndConvert(job);
+      if (job.cancelled) return;
+      job.blob = blob;
+      job.meta = meta;
+      renderDone(job);
+      updateBatch();
+      await autoSaveIfNeeded(job);
+    } catch (err) {
+      if (job.cancelled || (err && err.name === 'AbortError')) return;
+      job.status = 'error';
+      job.progress = 100;
+      job.msg = `转换失败：${(err && err.message) || err}`;
+      updateJob(job);
+      updateBatch();
+    }
+  }
+
+  async function autoSaveIfNeeded(job) {
+    if (job.cancelled || job.status !== 'done') return;
+    if (!autoSaveToggle || !autoSaveToggle.checked) return;
+    const m = currentSaveMode();
+    let dir = null;
+    if (m === 'folder') dir = outputDirHandle;
+    else if (m === 'source') dir = job.parentDir;
+    if (!dir) {
+      // 下载模式直接自动保存；文件夹模式尚未授权时也自动回退到浏览器保存，不让成品悬空。
+      triggerDownload(job, { auto: true, fallbackFrom: m });
+      return;
+    }
+    try {
+      await persistToDirectory(job, dir, m);
+    } catch (err) {
+      job.msg = `已完成，但写入文件夹失败：${(err && err.message) || err}。可点击“保存 ${saveButtonNoun(job)}”改为浏览器下载。`;
+      updateJob(job);
+    }
+  }
+
+  async function pump() {
+    if (processing) return;
+    processing = true;
+    try {
+      for (;;) {
+        const next = jobs.find((j) => j.status === 'queued' && !j.cancelled);
+        if (!next) break;
+        await processJob(next);
+      }
+    } finally {
+      processing = false;
+      updateBatch();
+      if (jobs.some((j) => j.status === 'queued' && !j.cancelled)) pump();
+    }
+  }
+
+  /* ———————————————————————— 保存 / 重试 / 移除 ———————————————————————— */
+  function triggerDownload(job, options = {}) {
+    const { auto = false, fallbackFrom = '' } = options;
+    const url = URL.createObjectURL(job.blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = (job.meta && job.meta.suggestedName) || computeOutputName(job.name);
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { try { a.remove(); } catch { /* ignore */ } URL.revokeObjectURL(url); }, 2500);
+    job.downloaded = true;
+    const doneWord = job.meta && job.meta.kind === 'passthrough' ? '处理完成' : '转换完成';
+    if (auto) {
+      job.msg = fallbackFrom && fallbackFrom !== 'download'
+        ? `${doneWord}并自动保存（未获得文件夹写入授权，已改为浏览器保存）：${a.download} · ${fmtBytes(job.meta.output.size)}`
+        : `${doneWord}并已自动保存：${a.download} · ${fmtBytes(job.meta.output.size)}`;
+    } else {
+      job.msg = `已交给浏览器保存：${a.download} · ${fmtBytes(job.meta.output.size)}`;
+    }
+    updateJob(job);
+  }
+
+  async function onSaveClick(job) {
+    if (job.status === 'error') { retryJob(job); return; }
+    if (job.status !== 'done' || !job.blob) return;
+    const m = currentSaveMode();
+    if (m === 'folder' && outputDirHandle) {
+      try { await persistToDirectory(job, outputDirHandle, 'folder'); }
+      catch (err) { job.msg = `写入文件夹失败：${(err && err.message) || err}`; updateJob(job); }
+      return;
+    }
+    if (m === 'source' && job.parentDir) {
+      try { await persistToDirectory(job, job.parentDir, 'source'); }
+      catch (err) { job.msg = `写回原文件夹失败：${(err && err.message) || err}`; updateJob(job); }
+      return;
+    }
+    triggerDownload(job);
+  }
+
+  function retryJob(job) {
+    if (job.status !== 'error' || job.cancelled) return;
+    job.status = 'queued';
+    job.progress = 0;
+    job.msg = '等待重新转换…';
+    job.error = null;
+    job.ui.detail.textContent = '';
+    updateJob(job);
+    updateBatch();
+    pump();
+  }
+
+  function removeJob(job) {
+    job.cancelled = true;
+    if (job.xhr) { try { job.xhr.abort(); } catch { /* ignore */ } }
+    const idx = jobs.indexOf(job);
+    if (idx >= 0) jobs.splice(idx, 1);
+    if (job.el && job.el.parentNode) job.el.parentNode.removeChild(job.el);
+    updateBatch();
+  }
+
+  clearBtn.addEventListener('click', () => {
+    for (const job of [...jobs]) {
+      if (job.status === 'done' || job.status === 'error') removeJob(job);
+    }
+  });
+
+  /* ———————————————————————— 启动 ———————————————————————— */
+  try {
+    const savedAuto = localStorage.getItem('music-workbench-auto-save');
+    if (savedAuto === '0' && autoSaveToggle) autoSaveToggle.checked = false;
+    else if (savedAuto === '1' && autoSaveToggle) autoSaveToggle.checked = true;
+    const savedAllowLossy = localStorage.getItem('music-workbench-allow-lossy');
+    if (savedAllowLossy === '1' && allowLossyToggle) allowLossyToggle.checked = true;
+    else if (savedAllowLossy === '0' && allowLossyToggle) allowLossyToggle.checked = false;
+  } catch { /* localStorage 不可用时保持默认开启 */ }
+  updateSaveUI();
+  const initialHash = location.hash.replace(/^#/, '').toLowerCase();
+  const initialMode = (initialHash === 'alac' || initialHash === 'decrypt') ? initialHash : defaultMode;
+  applyMode(initialMode, { updateHash: false, scroll: false });
+})();
+
+</script>
+</body>
+</html>

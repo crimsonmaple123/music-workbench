@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>封面获取 · 音乐工作台</title>
+  <link rel="stylesheet" href="/cover/cover.css">
+</head>
+<body>
+  <div class="cover-app">
+    <header class="hero">
+      <div class="hero-badge"><span class="pulse"></span> COVER STUDIO · 本地高清原图</div>
+      <h1>把封面，取到最清晰。</h1>
+      <p>QQ 音乐、网易云、酷狗三来源候选由你选；默认取每首歌真正可得的最高原生封面，不虚标、不放大。</p>
+      <div class="hero-chips">
+        <span>三来源多候选</span><span>原始最高清</span><span>拖入文件/文件夹</span><span>旧低清自动升级</span><span>不改动音频</span>
+      </div>
+      <div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-glow"></div>
+    </header>
+
+    <section class="search-card glass-card">
+      <div class="search-heading">
+        <div>
+          <span class="eyebrow">FIND A COVER</span>
+          <h2>搜索歌曲</h2>
+        </div>
+        <div class="source-note">先看候选和真实尺寸，再由你选择</div>
+      </div>
+      <div class="search-row">
+        <div class="search-input-wrap">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <input id="keyword" type="text" autocomplete="off" spellcheck="false" placeholder="输入歌名、歌手，或“歌手 歌名”" value="兰音Reine 错把风月入墨">
+        </div>
+        <select id="sourceSelect" class="select-blue" aria-label="搜索来源">
+          <option value="all">全部来源</option>
+          <option value="qq">QQ音乐</option>
+          <option value="netease">网易云</option>
+          <option value="kugou">酷狗</option>
+        </select>
+        <button id="searchBtn" class="btn btn-primary" type="button">
+          <span class="btn-icon">⌕</span><span>搜索并查看候选</span>
+        </button>
+      </div>
+      <div class="search-foot">
+        <span>示例：<button type="button" class="example-link" data-keyword="兰音Reine 错把风月入墨">兰音Reine 错把风月入墨</button></span>
+        <span>·</span>
+        <span>QQ 音乐最多返回 4 条公开搜索建议，网易云 / 酷狗各取前 10 条</span>
+        <span id="searchHint" class="search-hint"></span>
+      </div>
+    </section>
+
+    <section class="drop-zone" id="dropZone" aria-label="拖放导入文件或文件夹">
+      <div class="drop-icon">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none"><path d="M12 16V5m0 0L7.5 9.5M12 5l4.5 4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15.5v2A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </div>
+      <div class="drop-copy">
+        <strong id="dropTitle">把音乐文件或整个文件夹拖到这里</strong>
+        <span id="dropSub">松手后自动递归扫描支持的音频；也可以使用右侧按钮。拖入只加入队列，点击“开始获取封面”才处理。</span>
+      </div>
+      <div class="drop-actions">
+        <button id="addFilesBtn" class="btn btn-soft" type="button">＋ 添加歌曲文件</button>
+        <button id="addFolderBtn" class="btn btn-ghost-blue" type="button">添加文件夹</button>
+      </div>
+    </section>
+
+    <section class="control-card glass-card">
+      <div class="control-row">
+        <button id="startBtn" class="btn btn-primary btn-lg" type="button"><span class="play-mark">▶</span><span>开始获取封面</span></button>
+        <button id="clearBtn" class="btn btn-plain" type="button">清空列表</button>
+        <div class="control-spacer"></div>
+        <label class="check-wrap" title="默认只会自动升级更高的封面，绝不降级">
+          <input id="overwriteCheck" type="checkbox"><span class="check-box"></span><span>覆盖已有封面</span>
+        </label>
+        <div class="quality-wrap">
+          <span>封面清晰度</span>
+          <select id="qualitySelect" class="select-blue" aria-label="封面清晰度"></select>
+        </div>
+      </div>
+      <div class="output-row">
+        <span class="output-label"><svg viewBox="0 0 24 24" width="15" height="15" fill="none"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6A2.5 2.5 0 0 1 20.5 9.5v8A2.5 2.5 0 0 1 18 20H6a2.5 2.5 0 0 1-2.5-2.5v-10Z" stroke="currentColor" stroke-width="1.6"/></svg> 输出目录</span>
+        <input id="outputPath" class="output-input" type="text" readonly>
+        <button id="changeOutputBtn" class="btn btn-tiny" type="button">更改…</button>
+        <button id="openOutputBtn" class="btn btn-tiny" type="button">打开文件夹</button>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <section class="task-card glass-card">
+        <div class="card-head">
+          <div><span class="eyebrow">DOWNLOAD QUEUE</span><h2>处理队列 <em id="taskCount">0</em></h2></div>
+          <div class="progress-wrap"><span id="progressText">等待任务</span><div class="progress-track"><div id="progressBar" class="progress-bar"></div></div></div>
+        </div>
+        <div class="table-wrap">
+          <table class="task-table">
+            <thead><tr><th>状态</th><th>文件 / 搜索项</th><th>匹配歌曲 / 歌手</th><th>封面规格</th><th>保存文件</th></tr></thead>
+            <tbody id="taskBody"></tbody>
+          </table>
+          <div id="emptyState" class="empty-state">
+            <div class="empty-art"><span></span><span></span><span></span><span></span></div>
+            <strong>还没有任务</strong>
+            <p>搜索歌曲并选择封面，或把音乐文件 / 文件夹拖进页面。</p>
+          </div>
+        </div>
+      </section>
+
+      <aside class="preview-card glass-card">
+        <div class="card-head compact"><div><span class="eyebrow">PREVIEW</span><h2>封面预览</h2></div><span id="previewBadge" class="preview-badge">等待获取</span></div>
+        <div class="preview-art empty" id="previewArt">
+          <svg viewBox="0 0 96 96" width="58" height="58" fill="none" opacity=".55"><rect x="15" y="15" width="58" height="58" rx="14" stroke="currentColor" stroke-width="2"/><circle cx="35" cy="36" r="6" stroke="currentColor" stroke-width="2"/><path d="m18 63 17-17 12 12 10-9 25 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>成功获取后在这里预览</span>
+        </div>
+        <div class="preview-info">
+          <h3 id="previewTitle">等待第一张封面</h3>
+          <p id="previewArtist">拖入文件或搜索后选择候选</p>
+          <div id="previewSpecs" class="preview-specs"></div>
+          <div id="previewSource" class="preview-source"></div>
+        </div>
+        <div class="preview-tip"><span>i</span><p>默认原图保存；选择上限时只从原图本地缩小，绝不把小图拉大充数。</p></div>
+      </aside>
+    </main>
+
+    <footer class="cover-foot">
+      <div id="statusText" class="status-text"><span class="status-dot"></span>就绪：搜索歌曲看多来源候选，或把音乐文件 / 文件夹拖进来。</div>
+      <div class="foot-meta">CACHE v2 · 本地缓存原图与真实尺寸 · 音频只读</div>
+    </footer>
+  </div>
+
+  <!-- 多来源候选选择窗 -->
+  <div id="candidateModal" class="modal-backdrop" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <header class="modal-head">
+        <div>
+          <span class="eyebrow">CHOOSE YOUR COVER</span>
+          <h2 id="modalTitle">选择要获取封面的歌曲</h2>
+          <p id="modalSubtitle"></p>
+        </div>
+        <button id="modalCloseBtn" class="icon-btn" type="button" aria-label="关闭">×</button>
+      </header>
+      <div class="modal-body">
+        <div class="results-pane">
+          <div class="result-summary" id="resultSummary">正在搜索…</div>
+          <div class="result-table-wrap">
+            <table class="result-table">
+              <thead><tr><th>来源</th><th>歌名</th><th>歌手</th><th>专辑</th><th>时长</th></tr></thead>
+              <tbody id="candidateBody"></tbody>
+            </table>
+            <div id="resultEmpty" class="result-empty" hidden></div>
+          </div>
+          <div class="result-note">单击一行查看真实封面预览，双击或点击右下角按钮下载当前选中项。</div>
+        </div>
+        <aside class="candidate-preview">
+          <div class="candidate-preview-title"><span>候选封面预览</span><i id="previewQualityPill">原始最高清</i></div>
+          <div class="candidate-art loading" id="candidateArt"><span class="spinner"></span></div>
+          <h3 id="candidateTitle">搜索后单击候选</h3>
+          <p id="candidateArtist" class="candidate-artist"></p>
+          <div id="candidateMeta" class="candidate-meta"><span class="meta-placeholder">这里会显示真实宽高、格式、文件大小和来源。</span></div>
+        </aside>
+      </div>
+      <footer class="modal-foot">
+        <div id="modalStatus" class="modal-status"><span class="status-dot blue"></span>正在并行搜索…</div>
+        <div class="modal-actions">
+          <button id="modalCancelBtn" class="btn btn-plain" type="button">取消</button>
+          <button id="downloadSelectedBtn" class="btn btn-primary btn-glow" type="button" disabled>下载所选封面 <span>↓</span></button>
+        </div>
+      </footer>
+    </section>
+  </div>
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <script src="/cover/cover.js"></script>
+</body>
+</html>

@@ -20,6 +20,13 @@ cover-test-output*/
 修复输出_*/
 *.download
 
+# GUI v2 runtime state: downloaded covers, caches, logs and generated test artifacts
+gui/cache/
+gui/logs/
+gui/封面下载/
+gui/test_results/
+gui/tests/*_output.txt
+
 # Never commit real music, encrypted samples or personal libraries
 *.mp3
 *.flac

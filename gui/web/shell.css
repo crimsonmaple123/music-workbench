@@ -1,0 +1,353 @@
+:root {
+  --ink: #182238;
+  --muted: #93a0b4;
+  --line: #e7eef7;
+  --rail-width: 112px;
+  --accent: #4aaef7;
+  --sweep-bright: #7fd0ff;
+  --sweep-pale: #ffffff;
+  --rail-active: #18344f;
+  --rail-inactive: #7f9bb2;
+  --rail-hover: #446e8d;
+  --rail-index: #9ab3c8;
+  --rail-underline: #1b2b43;
+  --rail-foot: #86a5be;
+  --brand-word: #294a66;
+  --brand-sub: #8ba8be;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body {
+  font-family: "Microsoft YaHei UI", "Segoe UI", "PingFang SC", sans-serif;
+  color: var(--ink);
+  background: #f3f9ff;
+  transition: background .35s ease;
+}
+body[data-page="decrypt"] {
+  background: linear-gradient(180deg, #05101a 0%, #06111b 22%, #0a141c 38%, #08131c 56%, #06111b 78%, #06111b 100%);
+  --accent: #62dfce; --sweep-bright: #ffd17a;
+  --rail-active: #e5fbf6; --rail-inactive: #62858d; --rail-hover: #a9cacc;
+  --rail-index: #53757d; --rail-underline: #6fe5d3; --rail-foot: #66878e;
+  --brand-word: #d8f4f0; --brand-sub: #6b9297;
+}
+body[data-page="alac"] {
+  background: linear-gradient(180deg, #fff7f9 0%, #fcf5f7 20%, #f9f4f6 40%, #f5f5f7 70%, #f5f5f7 100%);
+  --accent: #f02b32; --sweep-bright: #ff8b84;
+  --rail-active: #1d1d1f; --rail-inactive: #a0a0a6; --rail-hover: #626268;
+  --rail-index: #b1b1b7; --rail-underline: #1d1d1f; --rail-foot: #a4a4aa;
+  --brand-word: #2c2c2e; --brand-sub: #a0a0a6;
+}
+body[data-page="cover"] { background: #f3f9ff; --accent: #4aaef7; --sweep-bright: #86d3ff; }
+
+.shell { display: flex; width: 100%; height: 100%; }
+.rail-edge {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: transparent;
+}
+.rail {
+  position: fixed;
+  z-index: 20;
+  left: 0;
+  top: 0;
+  width: var(--rail-width);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* 透明融合：不再有独立白底、边框、投影或凸起的卡片区，和右侧页面共用同一背景。 */
+  background: transparent;
+  border-right: 0;
+  box-shadow: none;
+  /* 自动隐藏抽屉：默认完全收起到屏幕左侧之外，鼠标抵达左边缘才弹出。 */
+  transform: translateX(-108%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform .36s cubic-bezier(.22,.8,.3,1), opacity .22s ease;
+  will-change: transform, opacity;
+}
+body.rail-open .rail {
+  transform: translateX(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 24px;
+  user-select: none;
+}
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #67c4ff 0%, #3b9af0 56%, #2c7fdb 100%);
+  box-shadow: 0 9px 20px rgba(53, 147, 232, .27), inset 0 1px 0 rgba(255,255,255,.5);
+  transition: background .3s ease, box-shadow .3s ease;
+}
+body[data-page="decrypt"] .brand-mark {
+  background: linear-gradient(145deg, #45e0c6 0%, #128e85 100%);
+  box-shadow: 0 9px 20px rgba(28, 153, 142, .28), inset 0 1px 0 rgba(255,255,255,.38);
+}
+body[data-page="alac"] .brand-mark {
+  background: linear-gradient(145deg, #ff6862 0%, #f2242b 100%);
+  box-shadow: 0 9px 20px rgba(235, 38, 43, .24), inset 0 1px 0 rgba(255,255,255,.42);
+}
+.brand-word {
+  margin-top: 9px;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--brand-word);
+}
+.brand-sub {
+  margin-top: 4px;
+  font-size: 7px;
+  line-height: 1;
+  letter-spacing: .23em;
+  color: var(--brand-sub);
+  font-weight: 700;
+}
+
+.nav {
+  width: 100%;
+  margin-top: auto;
+  margin-bottom: auto;
+  padding: 28px 0 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.nav-item {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 67px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--rail-inactive);
+  cursor: pointer;
+  font-family: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: color .28s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+/* 每个导航项绑定自己页面的主题色；鼠标移入时才放出该色的光晕与波纹。 */
+.nav-item[data-page="decrypt"] { --item-color: #53e3cf; --item-rgb: 83, 227, 207; }
+.nav-item[data-page="alac"] { --item-color: #ff4b43; --item-rgb: 255, 75, 67; }
+.nav-item[data-page="cover"] { --item-color: #45b4ff; --item-rgb: 69, 180, 255; }
+
+.nav-item:hover { color: var(--rail-hover); }
+/* 选中/聚焦都不画外框、下划线、底板或任何轮廓；只留下静态文字。 */
+.nav-item:focus { outline: none; box-shadow: none; }
+.nav-item:focus-visible { outline: none; box-shadow: none; }
+.nav-label {
+  position: relative;
+  z-index: 2;
+  display: inline-block;
+  padding: 2px 1px 3px;
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: .035em;
+  white-space: nowrap;
+  color: currentColor;
+  /* 文字本身不参与任何动画：不位移、不变色、不泛光、不闪烁。 */
+  transform: none;
+  animation: none;
+}
+.nav-item.active { color: var(--rail-active); }
+
+/* ---------------------------------------------------------------------------
+   自由形态流光：只有悬停在文字上时（.is-flowing）才出现，连续无缝循环。
+   两层都是没有边框/圆角/实体的柔光渐变；边缘全部淡出到透明：
+     ::before  轻盈的主题色光雾，多团大小/位置不同的模糊光斑叠成不规则云絮；
+     ::after   几缕细长、略倾斜的渐变光丝，像被微风吹着向右拖尾消散。
+   没有任何圆形、方形、边框、阴影盒或固定路径；文字 z-index:2 始终清晰静止。
+   --------------------------------------------------------------------------- */
+.nav-item::before,
+.nav-item::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  background-repeat: no-repeat;
+}
+
+/* 光雾：不规则分布的横向椭圆柔光，整体被风轻微拉斜、向右飘散。 */
+.nav-item::before {
+  z-index: 0;
+  left: -28px;
+  top: 50%;
+  width: 188px;
+  height: 68px;
+  margin-top: -34px;
+  background-image:
+      radial-gradient(ellipse 43% 22% at 20% 57%, rgba(var(--item-rgb), .64) 0%, rgba(var(--item-rgb), .34) 34%, rgba(var(--item-rgb), .10) 58%, rgba(var(--item-rgb), 0) 77%),
+      radial-gradient(ellipse 54% 18% at 44% 36%, rgba(var(--item-rgb), .50) 0%, rgba(var(--item-rgb), .23) 42%, rgba(var(--item-rgb), 0) 75%),
+      radial-gradient(ellipse 36% 20% at 67% 63%, rgba(var(--item-rgb), .48) 0%, rgba(var(--item-rgb), .19) 43%, rgba(var(--item-rgb), 0) 77%),
+      radial-gradient(ellipse 29% 9% at 82% 43%, rgba(var(--item-rgb), .40) 0%, rgba(var(--item-rgb), .13) 45%, rgba(var(--item-rgb), 0) 79%),
+      radial-gradient(ellipse 35% 8% at 50% 54%, rgba(var(--item-rgb), .34) 0%, rgba(var(--item-rgb), 0) 72%);
+  background-size: 100% 100%;
+  background-position: 0% 50%;
+  filter: blur(4.2px) saturate(1.12);
+  transform-origin: 45% 50%;
+}
+.nav-item.is-flowing::before {
+  will-change: transform, opacity;
+  animation: wind-mist-drift 4.2s linear -0.55s infinite;
+}
+
+/* 光丝：三条长短、位置、粗细都不同的渐隐细丝，不构成直线或封闭轮廓。 */
+.nav-item::after {
+  z-index: 1;
+  left: -16px;
+  top: 50%;
+  width: 166px;
+  height: 48px;
+  margin-top: -24px;
+  background-image:
+      linear-gradient(90deg, rgba(var(--item-rgb), 0) 0%, rgba(var(--item-rgb), 0) 7%, rgba(var(--item-rgb), .80) 30%, rgba(255, 255, 255, .96) 48%, rgba(var(--item-rgb), .76) 66%, rgba(var(--item-rgb), 0) 100%),
+      linear-gradient(90deg, rgba(var(--item-rgb), 0) 0%, rgba(var(--item-rgb), .54) 24%, rgba(var(--item-rgb), .86) 53%, rgba(var(--item-rgb), .30) 78%, rgba(var(--item-rgb), 0) 100%),
+      linear-gradient(90deg, rgba(var(--item-rgb), 0) 0%, rgba(var(--item-rgb), .44) 33%, rgba(var(--item-rgb), .70) 55%, rgba(var(--item-rgb), 0) 100%);
+  background-size: 90% 2px, 66% 1.25px, 50% .9px;
+  background-position: -16% 30%, 2% 62%, 18% 45%;
+  filter: blur(.3px) drop-shadow(0 0 4px rgba(var(--item-rgb), .78));
+  transform-origin: 40% 50%;
+}
+.nav-item.is-flowing::after {
+  will-change: transform, opacity, background-position;
+  animation: wind-threads-drift 2.95s linear -.35s infinite;
+}
+
+@keyframes wind-mist-drift {
+  0% {
+    opacity: 0;
+    transform: translateX(-30px) skewX(-10deg) scaleX(.9);
+  }
+  16% { opacity: .84; }
+  48% { opacity: .70; }
+  78% { opacity: .32; }
+  100% {
+    opacity: 0;
+    transform: translateX(50px) skewX(-15deg) scaleX(1.08);
+  }
+}
+@keyframes wind-threads-drift {
+  0% {
+    opacity: 0;
+    transform: translateX(-26px) skewX(-13deg) scaleX(.84);
+    background-position: -18% 29%, -3% 62%, 14% 45%;
+  }
+  14% { opacity: .98; }
+  46% { opacity: .82; }
+  80% { opacity: .34; }
+  100% {
+    opacity: 0;
+    transform: translateX(55px) skewX(-8deg) scaleX(1.08);
+    background-position: 36% 27%, 50% 64%, 66% 41%;
+  }
+}
+body.is-minimized .nav-item.is-flowing::before,
+body.is-minimized .nav-item.is-flowing::after { animation-play-state: paused; }
+
+.rail-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding-bottom: 19px;
+  color: var(--rail-foot);
+  font: 700 7px/1 "Segoe UI", sans-serif;
+  letter-spacing: .17em;
+  user-select: none;
+}
+.rail-foot small { font-size: 7px; font-weight: 600; letter-spacing: .08em; color: var(--rail-foot); opacity: .78; }
+.rail-dot {
+  width: 5px;
+  height: 5px;
+  margin-bottom: 3px;
+  border-radius: 50%;
+  background: #67c89b;
+  box-shadow: 0 0 0 3px rgba(103, 200, 155, .14);
+}
+.stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  margin-left: 0;
+  overflow: hidden;
+  transition: margin-left .36s cubic-bezier(.22,.8,.3,1);
+}
+body.rail-open .stage { margin-left: var(--rail-width); }
+.page {
+  position: absolute;
+  inset: 0;
+  display: none;
+  background: inherit;
+}
+.page.active { display: block; animation: page-in .32s cubic-bezier(.22,.8,.3,1) both; }
+@keyframes page-in { from { opacity: 0; transform: translateX(9px); } to { opacity: 1; transform: translateX(0); } }
+.page-frame { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+.page-loader, .page-waiting {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-size: 13px;
+  color: #7389a2;
+  background: #f3f9ff;
+  pointer-events: none;
+  transition: opacity .25s ease;
+}
+.page:not(.loading) > .page-loader { opacity: 0; visibility: hidden; }
+[data-page="decrypt"] .page-waiting { color: #7ca2ac; background: #07141d; }
+[data-page="alac"] .page-waiting { color: #8b919b; background: #f7f8fa; }
+.loader-ring {
+  width: 16px;
+  height: 16px;
+  border: 2px solid color-mix(in srgb, var(--accent) 24%, transparent);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.load-error {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 520px;
+  padding: 22px 26px;
+  border-radius: 18px;
+  background: #fff;
+  border: 1px solid #ffd7d5;
+  color: #87342f;
+  box-shadow: 0 16px 50px rgba(99, 35, 30, .13);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.load-error strong { display: block; margin-bottom: 4px; color: #b42318; font-size: 15px; }
+@media (prefers-reduced-motion: reduce) {
+  .page.active { animation: none; }
+  .loader-ring { animation-duration: 1.6s; }
+}

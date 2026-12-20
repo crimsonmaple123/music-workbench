@@ -1,0 +1,7 @@
+pywebview>=6.2.0
+Pillow>=10.0
+mutagen>=1.47
+
+# 运行环境另有既有依赖（不随本文件 pip 安装）：
+#   * Microsoft Edge WebView2 Runtime（Windows 10/11 通常已内置）
+#   * Node.js 18+ 与 FFmpeg（复用原 ALAC 工作台；仅在转 ALAC 时需要）

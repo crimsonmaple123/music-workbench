@@ -1,219 +1,246 @@
-# Music Workbench · 音乐工作台
+# Music Workbench · 音乐工作台 GUI v2
 
-一个 Windows 本地优先的双工作台：**红白主题的 ALAC 无损音乐工作台** + **深色主题的音乐解密工作台**。界面在同一个本地服务中切换，文件只在本机回环地址处理，不上传云端。
+Windows 本地优先的三合一音乐桌面工作台：**音乐解密**、**ALAC 无损转换**、**三来源高清封面获取**。文件处理全部停留在本机，不需要登录，不上传云端。
 
-![ALAC 音乐工作台](docs/screenshots/alac-v2-desktop.png)
+v2 在原有 ALAC / 解密能力之上增加原生桌面外壳与全新封面获取页；原来的两个 HTML 工作台原样保留，既是新 GUI 的页面引擎，也可以继续单独使用。
 
-## 功能概览
+![默认状态：侧栏自动隐藏，整个窗口是一张浅蓝画布](docs/screenshots/v2/01_cover_default_rail_hidden.jpg)
 
-### ALAC / 音频整理工作台
+## v2 亮点
 
-- 无损源（FLAC、WAV、AIFF、APE、WavPack 等）转为 Apple Lossless（ALAC）`.m4a`，并做 PCM 解码校验。
-- **MP3、AAC、OGG、Opus、WMA 等有损源默认不转 ALAC**：保持原音频码流和原格式，只整理封面；原文件保持不变，不重复输出。
-- 高级开关「允许有损源转为 ALAC」默认关闭、状态记忆；开启后才会把有损源转成 ALAC，并明确提示**仅统一格式，不提升音质**。
-- 保留标题、歌手、专辑、专辑艺术家、日期、音轨/碟号、歌词、章节、ReplayGain、MusicBrainz、自定义标签等元数据；FFmpeg 默认封装丢掉的标签会补写为 MP4 freeform 原子。
-- 支持输出到浏览器下载、自选文件夹、原文件所在文件夹；混合队列中的 `.m4a` 和 `.mp3` 可一起写入所选目录。
-- 支持拖拽单文件、多个文件或整个文件夹；自动保存默认开启，可记住输出位置与开关状态。
+- **一个原生窗口、三个页面**：pywebview 6 + 系统 Microsoft Edge WebView2，非浏览器标签页；窗口约 1360×920，高 DPI。
+- **旧页面不重写**：音乐解密与原 ALAC 红白界面继续使用原始 HTML/CSS/JS；新外壳通过 iframe 隔离并保留任务状态。
+- **新的浅蓝封面获取页**：支持 QQ 音乐 / 网易云 / 酷狗三来源搜索、多候选真实预览、用户选定后才下载。
+- **只取真实最高清**：默认不固定尺寸、不把插值放大当高清；也支持按最大边在本机从原图缩小。
+- **轻量自动隐藏侧栏**：默认完全收起，鼠标抵达屏幕左缘弹出；导航只保留三组静态文字，悬停时对应主题色的自由光雾与细光丝向右连续流动，没有圆环、边框、底板或下划线。
+- **桌面端原生文件能力**：封面页可选文件/文件夹，pywebview 的拖放路径能力已接入；设置 `MUSIC_WORKBENCH_COVER_OUTPUT` 可自定义默认输出目录。
 
-#### 封面规则
+![悬停“封面获取”文字时，浅蓝光雾与细光丝从文字区域向右流动](docs/screenshots/v2/02_hover_cover_lightblue_wind.jpg)
 
-| 原始封面 | 输出 |
-|---|---|
-| 宽或高小于 600（不足 600×600） | 图像完全不动：不缩放、不转格式、不限体积 |
-| 正好 600×600、JPEG、≤300 KiB | 原样保留，不二次压缩 |
-| 正好 600×600，但 >300 KiB 或不是 JPEG | 转成 600×600 JPEG，质量档二分取 ≤300 KiB 的最高画质 |
-| 大于 600×600 | 按比例覆盖后居中裁成正方形，输出 600×600 JPEG，≤300 KiB |
-| 非正方形且 ≥600×600 | 居中裁切后缩放，不拉伸变形 |
+> 截图为实际本地服务页面在 Chromium 中按 1484×1037 抓取。流光图是在动画约 520ms 处暂停的一帧，方便看清形态；实际交互为鼠标悬停文字期间连续循环，移开立即停止。
 
-300 KiB 按 `307,200` 字节执行；质量档只搜索 JPEG `-q:v 2..31`，通常一次编码达标。封面编码只反复处理小图，不反复编码整首音频。
+## 1. 快速开始（桌面 GUI v2）
 
-#### MP3 封面兼容 Apple Music
-
-Apple Music 对 MP3 的 ID3v2 APIC 比较严格：
-
-- 主封面必须是 `picture type = 3`（Cover / front），`0 = Other` 会被忽略；
-- 部分 UTF-16 空描述（`encoding=1`、`FF FE 00 00`）会导致封面不被读取；
-- 因此输出 MP3 的主 APIC 统一规范为：`encoding=0`（Latin-1）、空描述单个 `0`、`image/jpeg`、`picture type=3`。
-- 如果封面图片本身不需要重编码，只重建 APIC 头，**原始图像字节、音频帧、ID3v1、padding、其他标签帧都不动**。
-- 原本已是标准 Latin-1 + Front Cover 的文件保持原样复制。
-
-> 小贴士：如果 Apple Music 刚刚导入的新文件没有封面，先完全退出 Apple Music 再重新打开。其后台封面服务/缓存偶尔会卡住，重启后本地内嵌封面会被重新提取。
-
-![MP3 直通结果](docs/screenshots/alac-v2-mp3-passthrough.png)
-
-### 音乐解密工作台
-
-- 深色主题离线解密页，保留原有拖拽、批量文件夹、自动授权写回等交互。
-- 支持 `.ncm`（网易云）以及 `.kgm` / `.kgma`（酷狗，含 VPR 变体）的本地解锁与原始音频恢复。
-- 浏览器端解密逻辑集成在单一 HTML 中，无需联网或上传；`music-decrypt/audio_unlock.py` 另提供 Python 参考实现。
-- 解密与 ALAC 页面在同一个 HTML 内通过左侧模式按钮切换；两个入口分别默认打开不同页面。
-
-![音乐解密工作台](docs/screenshots/decrypt-desktop.png)
-
-## 快速开始
-
-### 环境要求
+### 环境
 
 - Windows 10/11 x64
-- [Node.js](https://nodejs.org/) 18 或更高版本
-- FFmpeg + FFprobe。**已有系统 FFmpeg 时直接复用，无需下载**
-- 系统自带的 PowerShell 与 `tar.exe`（仅在需要首次下载 FFmpeg 时使用）
-
-### 1. 获取代码
+- Python 3.10+（已在 Python 3.14 实测）
+- Microsoft Edge WebView2 Runtime（Windows 11 及多数 Windows 10 已自带）
+- Node.js 18+ 与 FFmpeg / FFprobe：ALAC 转换页使用；FFmpeg 在 PATH 即可，也可用仓库 `scripts/setup-ffmpeg.ps1` 准备
+- 音乐解密页是纯前端离线逻辑；仅运行 Python 参考实现 `music-decrypt/audio_unlock.py` 时需要额外安装 `pycryptodome`
 
 ```powershell
 git clone https://github.com/crimsonmaple123/music-workbench.git
 cd music-workbench
+
+python -m pip install -r gui\requirements.txt
+.\启动音乐工作台GUI版.cmd
 ```
 
-### 2. FFmpeg：优先复用已有安装
-
-双击根目录的 `启动音乐工作台.cmd` 时会自动运行 `scripts/setup-ffmpeg.ps1`。也可以手动运行：
+也可以直接运行：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-ffmpeg.ps1
+python .\gui\app.py
+# 需要排查 WebView 时显示开发者工具
+python .\gui\app.py --debug
 ```
 
-检测优先级：
+启动器用真实 `pythonw.exe` 打开窗口；GUI 会在两个随机空闲的回环端口分别启动本地网关和原 ALAC Node 服务，正常关窗时两者自动结束。
 
-1. 脚本参数 `-FfmpegPath`
-2. 环境变量 `MW_FFMPEG`、`MUSIC_WORKBENCH_FFMPEG`、`FFMPEG_PATH`、`FFMPEG_HOME`
-3. 系统 `PATH` 中的 `ffmpeg.exe`
-4. 项目内 `ALAC-Encoder\libs\ffmpeg.exe`（首次自动下载的兜底）
+默认封面输出目录是 `gui\封面下载`，原图缓存是 `gui\cache\covers_v2`，日志在 `gui\logs`。这些运行时文件都被 `.gitignore` 排除。
 
-程序运行时的 `resolveTools()` 使用相同优先级（不再写死任何机器上的 `D:\...` 路径）。找到 FFmpeg 后还会检查：
+### 三个页面
 
-- `ffmpeg -version` 能否执行；
-- `ffprobe` 是否在同目录或环境变量/PATH 中可用；
-- 是否包含 `alac` 与 `mjpeg` 编码器。
+| 页面 | 说明 |
+|---|---|
+| 封面获取 | 新写的浅蓝主题 Web UI；REST 调用仓库内 `gui/engines/cover/cover_core.py` |
+| 音乐解密 | 原深色 HTML 页面原样运行；保留 NCM / KGM / KGMA / VPR 等原支持范围、拖放、批量进度、输出选项 |
+| ALAC 转换 | 原红白 Apple 风格页面原样运行；继续由原 `ALAC-Encoder/workbench/server.mjs`、`alac-core.mjs` 与 FFmpeg 提供能力 |
 
-只有全部候选都不可用时才联网下载固定版本的官方 FFmpeg 9.1 full build，并校验 SHA-256 后放入 `ALAC-Encoder\libs\`。之后启动会直接复用本地文件，不重复下载。
+![原音乐解密界面与新侧栏融合，青绿色光雾对应音乐解密主题](docs/screenshots/v2/04_hover_decrypt_teal_wind.jpg)
 
-自定义 FFmpeg 示例：
+![原 ALAC 红白界面，红色光雾对应 ALAC 主题](docs/screenshots/v2/05_hover_alac_red_wind.jpg)
+
+## 2. 侧栏交互
+
+### 自动隐藏
+
+- 导航默认收起在左侧屏幕之外，舞台占满整窗；没有白色竖栏、分割线或投影。
+- 鼠标进入左侧屏幕边缘的透明感应区，侧栏约 0.36 秒滑出，页面同步让位 112px。
+- 鼠标离开后约 0.26 秒自动收回；只在边缘轻扫没有停留时，1.65 秒保护计时也会收回。
+- 外壳背景透明融合：解密页呈暗青、ALAC 页呈粉白、封面页呈浅蓝。
+
+### 只保留文字与自由形态流光
+
+每个导航项只有一个横向文字标签：**音乐解密 / ALAC 转换 / 封面获取**。没有编号、下划线、焦点外框、圆角胶囊、方形底板、圆形光环、波纹圈或任何封闭几何轮廓。
+
+鼠标悬停在某个文字区域期间，才从文字附近浮现该页主题色的流光：
+
+- **光雾**：多团不同大小、位置、宽高比的柔光叠成不规则云絮，经模糊与倾斜拉伸；全部边缘淡出到透明。
+- **光丝**：几条长短、粗细、纵向位置不同的渐隐细丝，随风的倾斜和位移拉长、向右飘散，不是固定横线。
+- 光雾周期 4.2 秒、光丝周期 2.95 秒，线性无限循环，错开相位；首尾均淡到全透明，连续平滑、无缝衔接。
+- 文字不位移、不变色、不泛光、不参与动画，保持清晰可读。
+- 光效不占布局、不接收输入；鼠标移开或侧栏收回立即停止，空闲时无动画。
+
+| 导航文字 | 主题色 |
+|---|---|
+| 音乐解密 | 青绿 `#53e3cf` |
+| ALAC 转换 | 红 `#ff4b43` |
+| 封面获取 | 浅蓝 `#45b4ff` |
+
+## 3. 封面获取
+
+### 三来源原始最高清
+
+界面默认清晰度为 **原始最高清（推荐）**：
+
+| 来源 | 默认取图规则 | 实测例子 |
+|---|---|---|
+| QQ 音乐 | 依次尝试 `1500 → 1200 → 800 → 500 → 300`，取首个有效真实图片并记录实际尺寸 | `错把风月入墨` 1500×1500 JPEG；《晴天》1500 档实际 1477×1477 |
+| 网易云 | `al.picUrl` 去掉查询参数、HTTP→HTTPS 后直接下载裸原图；以 Pillow 实际解码判断格式 | `错把风月入墨` 3000×3000 JPEG；《光年之外》原图 5000×5000 JPEG；部分歌曲 URL 为 `.jpg` 但实际是 PNG |
+| 酷狗 | 删除 `union_cover` 模板的 `{size}/` 段，直接取原始路径 | `错把风月入墨` 3000×3000 JPEG；《晴天》1477×1477；《十年》原生仅 500×500 |
+
+酷狗 CDN 接受 2048/3000/4096 等尺寸参数，但超过原生只做插值放大，不增加真实细节；因此默认绝不请求放大图。QQ 档位和网易云原图上限都随歌曲实际资源变化，不统一写死。
+
+### 多候选、先预览后下载
+
+- 并行查询三来源，某个来源失败会在候选窗提示，不阻塞其他来源。
+- 候选窗列出来源、歌名、歌手、专辑、时长；单击一行异步读取真实封面并显示缩略图、实际宽高、格式、字节数和来源。
+- 双击或点“下载所选封面”只保存用户选中的版本；不会自动下载第一个搜索结果。
+- 另可选最大边 `1500 / 1200 / 800 / 500 / 300`：先把最高清原图读入缓存，再用 Pillow LANCZOS 本地缩小；比原图更大的上限不会放大。
+
+![三来源候选窗：21 个候选，选中网易云并预览真实 3000×3000 原图](docs/screenshots/v2/03_candidates_modal_netease_3000.jpg)
+
+### 文件与输出
+
+- 可拖入或选择多个文件、整个文件夹；递归扫描，自动去重并统计不支持/缺失路径。
+- 普通音频无内嵌封面时按文件标签搜索并严格匹配；不匹配转“待确认”，不随意套错封面。
+- 内嵌封面本地导出，零网络；PNG/JPEG 等真实格式决定扩展名。
+- QQ MusicEx V1 文件读取 footer MID → QQ 详情 → QQ 最高清。
+- 输出 `歌名 - 歌手.cover.jpg/.png/.webp`，不改写音频标签。
+- `cache/covers_v2/<来源>/<资源>/` 保存原图与元数据；已有封面遇到更高像素新图会自动升级，相同或更低则跳过；`覆盖已有封面` 强制按当前选择重写。
+
+## 4. 经典网页工作台（v1）继续保留
+
+原有根目录 `启动音乐工作台.cmd` 及两个单独 HTML 不变；偏好浏览器标签页或不需要封面的用户仍可继续使用。
+
+### ALAC / 音频整理
+
+- 无损源（FLAC、WAV、AIFF、APE、WavPack 等）转 Apple Lossless（ALAC）`.m4a` 并做 PCM 校验。
+- MP3、AAC、OGG、Opus、WMA 等有损源默认不转 ALAC：保留原音频码流/原格式，只按规则整理封面；高级开关才允许有损转 ALAC（仅统一格式，不提升音质）。
+- 保留标题、歌手、专辑、歌词、章节、ReplayGain、MusicBrainz、自定义标签等元数据。
+- 封面策略：原图宽或高 <600 完全不动；≥600×600 整理为 600×600 JPEG 且 ≤300 KiB，JPEG 质量档二分取满足体积的最高画质；仅 600×600 且 ≤300 KiB 的 JPEG 原样保留。
+- 支持单文件、多文件、整文件夹拖放；输出到浏览器下载、自选文件夹或原文件目录。
+
+### 音乐解密
+
+- 原单文件 HTML 即可离线使用：`.ncm`（网易云）、`.kgm` / `.kgma`（酷狗，含 VPR 变体）。
+- 浏览器端本地还原为 FLAC/MP3，文件不上传；保留原输出位置、批量进度与自动下载选项。
+- `music-decrypt/audio_unlock.py` 是 Python 参考实现，需 `pycryptodome`。
+
+### 经典入口与 CLI
 
 ```powershell
-$env:MW_FFMPEG = "E:\Tools\ffmpeg\bin\ffmpeg.exe"
+# 原网页工作台
 .\启动音乐工作台.cmd
-```
 
-### 3. 启动
-
-双击根目录的 `启动音乐工作台.cmd`。它会：
-
-1. 检查 Node.js；
-2. 调用 FFmpeg 检测/准备脚本；
-3. 启动仅监听 `127.0.0.1` 的本地服务（默认端口 8765，被占用会自动顺延）；
-4. 自动打开默认的 ALAC 红白工作台。
-
-也可以直接打开已构建的 HTML：
-
-- `音乐工作台.html`：默认进入 ALAC 页；
-- `音乐平台加密音频转换工具\音乐解密工作台.html`：默认进入解密页。
-
-> 纯静态打开时原解密页仍可离线使用；ALAC 转换需要本地 Node 服务，请用启动脚本。
-
-## 命令行用法
-
-### ALAC 核心 CLI
-
-```powershell
-# 无损源 → ALAC；有损源默认直通整理封面
+# ALAC 核心 CLI
 node .\ALAC-Encoder\workbench\alac-cli.mjs "歌曲.flac" "歌曲.mp3"
-
-# 显式允许有损源转 ALAC（仅统一格式，不提升音质）
 node .\ALAC-Encoder\workbench\alac-cli.mjs --allow-lossy "歌曲.mp3"
-```
 
-默认不会覆盖已有文件；需要另存的封面优化 MP3 会使用 `名称 (封面优化).mp3`，重名时自动编号。
-
-### 音乐解密 Python 参考实现
-
-```powershell
+# 解密 Python 参考实现
 python -m pip install pycryptodome
 python .\music-decrypt\audio_unlock.py "歌曲.ncm" ".\解密输出"
-python .\music-decrypt\audio_unlock.py "歌曲.kgm" ".\解密输出"
 ```
 
-更详细说明见 [`music-decrypt/README.md`](music-decrypt/README.md)。
+## 5. 架构
 
-## 目录结构
+```text
+pywebview 原生窗口（Edge WebView2）
+└─ 本地网关 127.0.0.1:<随机端口>              gui/server.py
+   ├─ 新外壳 web/index.html + shell.css/js
+   │  └─ 三个页面 iframe 常驻，只显隐不销毁；左侧透明抽屉导航
+   ├─ 封面页 iframe /cover/ → REST → gui/engines/cover/cover_core.py
+   │  └─ Pillow 解码校验 + mutagen 本地标签 + v2 原图缓存
+   └─ 原 ALAC Node 服务 127.0.0.1:<随机端口>  ALAC-Encoder/workbench/server.mjs
+      ├─ /api/status、/api/convert 原协议不变
+      └─ 托管 gui/legacy_views/{decrypt,alac}_embed.html
+```
+
+- **薄外壳，不重写旧引擎**：旧前端约 179 KB 自包含 HTML，Vanilla JS/CSS 无大型框架；重写成原生控件成本高、易走样，继续注入成更大的单体又增加耦合。因此保留成熟页面，在独立 iframe 中运行。
+- `gui/legacy_views/` 是从仓库内原 HTML 生成的嵌入视图：只在 `</head>` 前追加约 218 字符样式以隐藏旧模式按钮，脚本/样式正文/算法完全不变；测试校验源与派生哈希。
+- 封面核心从独立测试版整理进 `gui/engines/cover/cover_core.py`；音频处理仍是 Node 原实现。克隆仓库后**不需要工作区以外的任何文件**。
+- 原生文件对话框只暴露最小 API：`pick_cover_files / pick_cover_folder / choose_cover_output`；封面 iframe 用白名单 `postMessage` RPC，不向子帧暴露 pywebview 的 Window/COM 对象。
+- 所有服务只监听 `127.0.0.1`，没有遥测、账号、云上传或自动更新。
+
+### 仓库结构
 
 ```text
 music-workbench/
-├─ 启动音乐工作台.cmd                    # 启动入口：检查 Node/FFmpeg 后启动服务
-├─ 音乐工作台.html                        # 构建产物：默认 ALAC 页
-├─ 音乐平台加密音频转换工具/
-│  └─ 音乐解密工作台.html                 # 构建产物：默认解密页
-├─ scripts/
-│  └─ setup-ffmpeg.ps1                    # 系统 FFmpeg 检测 + 固定版本下载校验
-├─ ALAC-Encoder/
-│  ├─ 把一个或多个文件拖到这里.bat
-│  ├─ libs/
-│  │  ├─ 用前读我.txt
-│  │  └─ 把一个或多个文件拖到这里.bat
-│  └─ workbench/
-│     ├─ alac-core.mjs                    # 转换/直通/封面/ID3/APIC/MP4 标签核心
-│     ├─ alac-cli.mjs                     # 命令行入口
-│     ├─ server.mjs                       # 本地 HTTP 服务（仅 127.0.0.1）
-│     ├─ build-html.mjs                   # 合并两个页面生成两个 HTML
-│     ├─ frontend/
-│     │  ├─ alac-app.js
-│     │  ├─ alac-markup.html
-│     │  ├─ alac-style.css
-│     │  └─ decrypt-original.html         # 解密工作台原始源码
-│     └─ tests/smoke.mjs                  # 合成音频自包含冒烟测试
-├─ music-decrypt/
-│  ├─ audio_unlock.py                     # NCM/KGM/KGMA 解密参考实现
-│  └─ README.md
-├─ docs/screenshots/                      # README 截图
-├─ LICENSE                                # GPL-3.0
-├─ THIRD_PARTY_NOTICES.md
+├─ 启动音乐工作台GUI版.cmd              # v2 新 GUI 入口（调用 gui 启动器）
+├─ 启动音乐工作台.cmd                   # v1 经典网页入口
+├─ 音乐工作台.html / 音乐平台加密音频转换工具/   # 原 v1 构建产物，保持不动
+├─ gui/
+│  ├─ app.py                            # pywebview 窗口 / 原生 API / 生命周期
+│  ├─ server.py                         # 本地网关 / 封面 REST / Node 托管
+│  ├─ requirements.txt
+│  ├─ engines/cover/cover_core.py       # 三来源封面核心
+│  ├─ web/                              # 外壳 + 浅蓝封面页
+│  ├─ legacy_views/                     # 原 HTML 的嵌入派生视图
+│  ├─ tests/                            # 回归 + 真实 WebView2 E2E + 运行时夹具生成
+│  ├─ launch-gui.cmd                     # 纯 ASCII 启动桥，供根目录入口调用
+│  └─ 启动音乐工作台GUI版.cmd
+├─ ALAC-Encoder/workbench/              # 原 ALAC 引擎、CLI、前端源码与 smoke
+├─ music-decrypt/                       # 解密 Python 参考实现
+├─ scripts/setup-ffmpeg.ps1
+├─ docs/screenshots/                    # v1 原截图 + v2/ 新截图
+├─ LICENSE / THIRD_PARTY_NOTICES.md
 └─ .gitignore
 ```
 
-## 配置
+## 6. 配置
 
 | 变量 | 作用 |
 |---|---|
-| `MW_FFMPEG` / `MUSIC_WORKBENCH_FFMPEG` | 指定 ffmpeg 可执行文件或安装目录 |
-| `FFMPEG_PATH` / `FFMPEG_HOME` | 常见 FFmpeg 环境变量，也支持目录或文件 |
-| `MW_FFPROBE` / `MUSIC_WORKBENCH_FFPROBE` / `FFPROBE_PATH` | 可选，指定 ffprobe；默认用所选 ffmpeg 同目录版本 |
-| `MUSIC_WORKBENCH_PORT` / `PORT` | 本地服务端口，默认 8765 |
-| `MUSIC_WORKBENCH_NO_OPEN=1` | 启动服务但不自动打开浏览器 |
+| `MUSIC_WORKBENCH_COVER_OUTPUT` | GUI 默认封面输出目录；未设置时为 `gui/封面下载` |
+| `MW_FFMPEG` / `MUSIC_WORKBENCH_FFMPEG` / `FFMPEG_PATH` / `FFMPEG_HOME` | 原 ALAC 引擎查找 FFmpeg 的路径 |
+| `MW_FFPROBE` / `MUSIC_WORKBENCH_FFPROBE` / `FFPROBE_PATH` | 可选指定 ffprobe |
+| `MUSIC_WORKBENCH_PORT` / `PORT` | 原 Node ALAC 服务默认端口（新 GUI 会传随机可用端口） |
 
-## 测试与构建
+`python gui/app.py --port <PORT>` 可固定新网关端口；`--no-window` 只启动服务用于调试；`--debug` 打开 WebView 开发者工具。
+
+## 7. 测试与 v2 验证
+
+测试夹具在运行时用 Pillow、mutagen、FFmpeg 合成（带标签无封面 MP3、带内嵌 PNG 的 FLAC、合成 MusicEx 尾部），仓库**不提交**这些音频或任何真实歌曲、商业封面。
 
 ```powershell
-# 自包含冒烟测试：合成 FLAC/MP3 + 测试卡，不依赖真实歌曲
+$env:PYTHONUTF8 = "1"
+
+# 1) 网关 / 封面 / 旧页哈希 / 真实 FLAC→ALAC
+python .\gui\tests\test_workbench.py
+
+# 2) 真实 Edge WebView2 原生窗口端到端（会联网检索公开封面）
+python .\gui\tests\e2e_pywebview.py
+
+# 3) 原 ALAC 引擎自包含冒烟测试
 node .\ALAC-Encoder\workbench\tests\smoke.mjs
-
-# 重新生成两个合并 HTML
-node .\ALAC-Encoder\workbench\build-html.mjs
-
-# 语法检查
-node --check .\ALAC-Encoder\workbench\alac-core.mjs
-node --check .\ALAC-Encoder\workbench\alac-cli.mjs
-node --check .\ALAC-Encoder\workbench\server.mjs
 ```
 
-`smoke.mjs` 覆盖：
+v2 发布前实测：
 
-1. FLAC → ALAC，640×640 封面整理为 600×600，PCM/标签校验通过；
-2. MP3 默认直通，APIC type 0 提升为 Front Cover(3)，UTF-16 头规范为 Latin-1/空描述，音频 PCM 不变；
-3. 封面不需要重编码时只规范 APIC 头，不重编码图像。
+- 离线网关、旧页复用、封面 REST、合成夹具、真实 FLAC→ALAC：**26/26 通过**；`ffprobe` 确认输出 `codec_name=alac`、44100Hz、双声道、输入文件哈希不变。
+- 真实 pywebview / Edge WebView2 桌面 E2E：**23/23 通过**；覆盖原生窗口、自动隐藏、悬停光雾/光丝、移开停止、原生 RPC、三来源 21 候选、网易云 3000×3000 落盘、解密/ALAC 切换与任务保留。
+- 原有 ALAC `smoke.mjs` 与 v1 功能保持可用；v2 不修改旧算法与旧页面原件。
 
-## 设计说明与限制
+## 8. 边界与隐私
 
-- **本地与隐私**：ALAC 服务仅监听 `127.0.0.1`，处理结果只保存在本机；仓库不包含任何真实歌曲、商业音频、个人音乐库或 Apple Music 缓存。
-- **不重复编码音频**：MP3 等直通路径只改标签/封面；ALAC 编码只对无损源或有损高级开关启用时执行。
-- **MP3 原位改标签范围**：支持无 unsynchronisation、无扩展头、无 footer 的 ID3v2.3/2.4；不支持的标签布局会尝试 FFmpeg 流复制重封装，失败时回退原样复制并警告。
-- **APIC 规范化范围**：规范化第一张主封面；其余非主封面帧保持原字节。若图片需重编码，则生成的 JPEG APIC 帧均使用标准 Latin-1 头。
-- **封面预算**：600×600 / 300 KiB 是本项目的输出规范，不是 Apple Music 的硬限制；原生 Apple Music 下载可能保留更大的标准封面并通过商店目录获取云端封面。
-- **解密实现**：仅处理用户有权处理的本地文件；支持范围以 `audio_unlock.py` 与 `decrypt-original.html` 当前实现为准。
-- **跨平台**：核心 Node 逻辑可在其他平台运行，但一键 `.cmd`、PowerShell 安装脚本与拖拽 `.bat` 面向 Windows。
+- 仓库不包含任何真实歌曲、商业音频、个人音乐库、下载封面缓存或 Apple Music 缓存；`.gitignore` 排除音频、缓存、日志、测试生成物。
+- 封面来自 QQ 音乐 / 网易云 / 酷狗公开接口与 CDN，可能随平台调整、地区、版权或网络变化；候选相关度按接口原顺序展示，可能包含翻唱/伴奏，由用户预览确认。
+- 封面只是旁路导出，不写回音频，也不替代平台版权授权；请只处理有权使用的内容。
+- 原 ALAC 封面 600×600 / 300 KiB 是其输出规范，不是 Apple Music 的硬限制。
+- 正常关闭窗口会清理托管的 Node 子进程；若在任务管理器强制终止 `pythonw.exe`，Windows 不执行清理代码，可能留下一个只监听随机回环端口的旧 Node 服务，重新启动不受影响。
+- 一键 `.cmd`、PowerShell 脚本与桌面外壳面向 Windows；原 Node 核心理论可跨平台，但未提供其他系统的一键启动器。
 
 ## 许可证与第三方
 
-本项目整体按 **GNU General Public License v3.0 only（GPL-3.0-only）** 发布，详见 [`LICENSE`](LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。
-
-源代码仓库不包含 FFmpeg 可执行文件；首次无系统 FFmpeg 时由脚本下载官方 GPL 构建并附带其许可证。音乐解密算法研究参考了 GPL-3.0 的 AudioDecrypt 项目。
+本项目整体按 **GNU GPL v3.0 only（GPL-3.0-only）** 发布，详见 [`LICENSE`](LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。v2 的桌面外壳、封面页、封面核心与测试同样按 GPL-3.0-only 提供。
